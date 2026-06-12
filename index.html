@@ -1,0 +1,1522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Supreme Projects — Live Estimator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#14181d; --panel:#1c2128; --panel2:#232a33; --row:#1f252d; --line:#2d3641;
+  --text:#e9edf2; --dim:#8d9aa8; --faint:#5d6b7a;
+  --amber:#ffb000; --amber-deep:#cf8a00;
+  --green:#3ecf8e; --red:#ff6b5e; --blue:#5aa9ff; --teal:#6fd1c0; --lilac:#c9a7ff;
+  --top1:#171c22; --top2:#141920; --top-shadow:rgba(0,0,0,.45);
+  --knob:#aab6c2; --on-ink:#1a1408;
+  --rad:10px;
+  font-size:15px;
+}
+html[data-theme="light"]{
+  --ink:#f1efe9; --panel:#ffffff; --panel2:#f5f3ec; --row:#fbfaf6; --line:#dfd9cc;
+  --text:#252320; --dim:#6e695e; --faint:#a09a8c;
+  --amber:#b97f00; --amber-deep:#8f6300;
+  --green:#168a57; --red:#c8453a; --blue:#2b6fd6; --teal:#0f8d7b; --lilac:#7a4fd0;
+  --top1:#ffffff; --top2:#faf8f3; --top-shadow:rgba(80,70,50,.14);
+  --knob:#8d877a; --on-ink:#ffffff;
+}
+html[data-theme="light"] .grand .val{color:var(--amber-deep)}
+html[data-theme="light"] .top{border-bottom-color:var(--amber-deep)}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--ink);color:var(--text);font-family:'Barlow',system-ui,-apple-system,sans-serif;font-variant-numeric:tabular-nums;padding-bottom:90px}
+h1,h2,h3,.disp{font-family:'Barlow Semi Condensed','Barlow',system-ui,sans-serif}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+input,select{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:5px 8px;font-variant-numeric:tabular-nums}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--amber);outline-offset:1px}
+input[type=number]{appearance:textfield}
+input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none}
+
+/* ---------- sticky header ---------- */
+.top{position:sticky;top:0;z-index:50;background:linear-gradient(180deg,var(--top1) 0%,var(--top2) 100%);border-bottom:2px solid var(--amber);padding:10px 16px 12px;box-shadow:0 6px 18px var(--top-shadow)}
+.top-row{display:flex;align-items:flex-end;gap:18px;flex-wrap:wrap;max-width:1280px;margin:0 auto}
+.brand{font-family:'Barlow Semi Condensed';font-weight:800;letter-spacing:.14em;font-size:.72rem;color:var(--amber);text-transform:uppercase}
+.pname{background:transparent;border:none;border-bottom:1px dashed var(--line);border-radius:0;font-size:1.15rem;font-weight:700;padding:2px 0;min-width:200px;width:34vw;max-width:420px;font-family:'Barlow Semi Condensed'}
+.pname::placeholder{color:var(--faint)}
+.grand{margin-left:auto;text-align:right}
+.grand .lbl{font-size:.66rem;letter-spacing:.12em;color:var(--dim);text-transform:uppercase}
+.grand .val{font-family:'Barlow Semi Condensed';font-size:clamp(1.5rem,4vw,2.1rem);font-weight:800;line-height:1.05;color:var(--amber)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:3px 11px;font-size:.78rem;color:var(--dim);white-space:nowrap}
+.chip b{color:var(--text);font-weight:600;margin-left:4px}
+
+/* signature: cost confidence band */
+.band-wrap{max-width:1280px;margin:22px auto 0}
+.band{position:relative;height:26px;border-radius:6px;background:linear-gradient(90deg,#214034 0%, #3a3526 50%, #46241f 100%);border:1px solid var(--line);overflow:visible}
+.band .seg{position:absolute;inset:0;display:flex;justify-content:space-between;align-items:center;padding:0 8px;font-size:.66rem;letter-spacing:.1em;color:rgba(233,237,242,.65);text-transform:uppercase;pointer-events:none}
+.band .marker{position:absolute;top:-5px;bottom:-5px;width:3px;background:var(--amber);border-radius:2px;box-shadow:0 0 10px rgba(255,176,0,.8);transition:left .35s cubic-bezier(.2,.8,.2,1)}
+.band .marker::after{content:attr(data-v);position:absolute;top:-17px;left:50%;transform:translateX(-50%);font-size:.68rem;font-weight:700;color:var(--amber);white-space:nowrap;font-family:'Barlow Semi Condensed'}
+.band-ends{display:flex;justify-content:space-between;font-size:.72rem;color:var(--dim);margin-top:3px}
+.band-ends b{color:var(--text)}
+
+/* ---------- toolbar ---------- */
+.bar{max-width:1280px;margin:14px auto 0;padding:0 16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.search{flex:1;min-width:180px;position:relative}
+.search input{width:100%;padding-left:30px}
+.search::before{content:'⌕';position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--faint);font-size:1rem}
+.seg-ctl{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel2)}
+.seg-ctl button{padding:6px 12px;font-size:.8rem;font-weight:600;color:var(--dim);border-right:1px solid var(--line)}
+.seg-ctl button:last-child{border-right:none}
+.seg-ctl button.on{background:var(--amber);color:var(--on-ink)}
+.seg-ctl.dial button.on.b-low{background:var(--green);color:var(--on-ink)}
+.seg-ctl.dial button.on.b-high{background:var(--red);color:var(--on-ink)}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 13px;font-size:.8rem;font-weight:600;color:var(--text)}
+.btn:hover{border-color:var(--amber)}
+.btn.warn{color:var(--red)}
+.btn.primary{background:var(--amber);color:var(--on-ink);border-color:var(--amber);font-weight:800}
+.btn.primary:hover{background:var(--amber-deep);border-color:var(--amber-deep)}
+.bar-lab{font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
+
+/* ---------- settings ---------- */
+.settings{max-width:1280px;margin:12px auto 0;padding:0 16px;display:flex;gap:10px;flex-wrap:wrap}
+.set{background:var(--panel);border:1px solid var(--line);border-radius:var(--rad);padding:8px 12px;display:flex;flex-direction:column;gap:3px;flex:1;min-width:118px}
+.set.wide{min-width:180px;flex:2}
+.set label{font-size:.64rem;letter-spacing:.09em;text-transform:uppercase;color:var(--dim)}
+.set input{border:none;background:transparent;padding:0;font-size:1.05rem;font-weight:700;font-family:'Barlow Semi Condensed'}
+.set.drives{border-color:var(--line)}
+.set.drives label::after{content:' · drives qty';color:var(--amber);letter-spacing:.05em;text-transform:none}
+.set-hint{flex-basis:100%;font-size:.72rem;color:var(--faint);padding:0 2px}
+.set-hint i{font-style:normal;border:1px solid var(--line);border-radius:4px;padding:0 5px;margin:0 1px}
+
+/* ---------- sections ---------- */
+.main{max-width:1280px;margin:16px auto;padding:0 16px;display:flex;flex-direction:column;gap:10px}
+.sec{background:var(--panel);border:1px solid var(--line);border-radius:var(--rad);overflow:hidden}
+.sec-h{display:flex;align-items:center;gap:12px;padding:11px 14px;width:100%;text-align:left}
+.sec-h:hover{background:var(--panel2)}
+.sec-no{font-family:'Barlow Semi Condensed';font-weight:800;font-size:.95rem;color:var(--amber);min-width:26px}
+.sec-name{font-family:'Barlow Semi Condensed';font-weight:700;font-size:1rem;flex:1}
+.sec-meta{font-size:.74rem;color:var(--dim);white-space:nowrap}
+.sec-tot{font-family:'Barlow Semi Condensed';font-weight:800;font-size:1.02rem;min-width:96px;text-align:right}
+.sec-car{color:var(--faint);transition:transform .2s;font-size:.8rem}
+.sec.open .sec-car{transform:rotate(90deg)}
+.sec-share{height:3px;background:var(--ink)}
+.sec-share i{display:block;height:100%;background:var(--amber);transition:width .35s}
+.sec-body{display:none}
+.sec.open .sec-body{display:block}
+.sub-h{padding:9px 14px 5px;font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);border-top:1px solid var(--line);background:var(--row)}
+.sub-h b{color:var(--faint);margin-right:8px;font-weight:600}
+
+/* line rows */
+.li{display:grid;grid-template-columns:34px 52px minmax(160px,1fr) 70px 70px 132px 84px 96px;gap:8px;align-items:center;padding:7px 14px;border-top:1px solid var(--panel2);font-size:.86rem}
+.li:hover{background:var(--panel2)}
+.li.off{opacity:.38}
+.li.off .l-tot{text-decoration:line-through;color:var(--faint)}
+.l-code{font-size:.7rem;color:var(--faint)}
+.l-desc{line-height:1.25}
+.l-desc input{width:100%;background:transparent;border:none;border-bottom:1px dashed var(--line);border-radius:0;padding:2px 0}
+.l-note{display:block;font-size:.7rem;color:var(--faint);margin-top:1px}
+.l-qty{width:70px;text-align:right;padding:4px 6px}
+.l-unit{font-size:.72rem;color:var(--dim)}
+.l-unit input{width:40px;padding:3px 4px;font-size:.72rem;text-align:center}
+.l-rate{text-align:right;color:var(--dim);font-size:.82rem}
+.l-tot{text-align:right;font-weight:700;font-family:'Barlow Semi Condensed';font-size:.95rem}
+.l-man{width:84px;text-align:right;padding:4px 6px;display:none}
+.li.manual .l-man{display:block}
+.li.manual .l-rate{display:none}
+/* driver tag */
+.drv{width:46px;text-align:center;font-size:.66rem;font-weight:700;letter-spacing:.03em;border:1px solid var(--line);border-radius:6px;padding:3px 0;color:var(--faint);background:var(--ink)}
+.drv.dG{color:var(--teal);border-color:#2e544c}
+.drv.dU{color:var(--lilac);border-color:#4a3d63}
+.drv.dT{color:var(--blue);border-color:#2e4663}
+/* on/off */
+.sw{width:34px;height:19px;border-radius:999px;background:var(--line);position:relative;transition:background .15s;flex-shrink:0}
+.sw::after{content:'';position:absolute;top:2px;left:2px;width:15px;height:15px;border-radius:50%;background:var(--knob);transition:left .15s}
+.sw.on{background:var(--amber)}
+.sw.on::after{left:17px;background:var(--on-ink)}
+/* L M H £ picker */
+.pk{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden;background:var(--ink)}
+.pk button{width:32px;padding:4px 0;font-size:.72rem;font-weight:700;color:var(--faint);border-right:1px solid var(--panel2)}
+.pk button:last-child{border-right:none}
+.pk button.on{color:var(--on-ink)}
+.pk .pL.on{background:var(--green)}
+.pk .pM.on{background:var(--amber)}
+.pk .pH.on{background:var(--red)}
+.pk .pX.on{background:var(--blue);color:var(--on-ink)}
+/* custom rows */
+.li.custom{background:rgba(90,169,255,.04)}
+.li.custom .l-code{color:var(--blue)}
+.del-x{color:var(--faint);font-size:.95rem;padding:2px 6px}
+.c-man-tag{display:flex;align-items:center;justify-content:space-between;font-size:.64rem;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);padding:0 2px 0 6px;border:1px dashed var(--line);border-radius:6px;height:28px}
+.c-desc{width:100%;background:transparent;border:none;border-bottom:1px dashed var(--line);border-radius:0;padding:2px 0;font-size:.86rem}
+.sub-h{display:flex;align-items:center;gap:8px}
+.sub-add{margin-left:auto;font-size:.66rem;letter-spacing:.06em;color:var(--dim);border:1px solid var(--line);border-radius:6px;padding:2px 9px;text-transform:none;background:var(--panel)}
+.sub-add:hover{color:var(--amber);border-color:var(--amber)}
+.csub-name{background:transparent;border:none;border-bottom:1px dashed var(--line);border-radius:0;padding:1px 0;font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);min-width:160px;flex:0 1 auto}
+.sec-ctl{display:flex;border-top:1px solid var(--panel2)}
+.sec-ctl .add-line{width:auto;border-top:none;padding:9px 14px}
+.add-cat{display:block;width:100%;max-width:1280px;margin:14px auto 0;text-align:left;padding:12px 16px;border:1px dashed var(--line);border-radius:var(--rad);color:var(--faint);font-size:.85rem;font-weight:600}
+.add-cat:hover{color:var(--amber);border-color:var(--amber)}
+.sec-act{display:flex;gap:2px}
+.sec-act button{color:var(--faint);font-size:.78rem;padding:2px 5px;border-radius:5px}
+.sec-act button:hover{color:var(--amber);background:var(--panel2)}
+.del-x:hover{color:var(--red)}
+.add-line{display:block;width:100%;text-align:left;padding:9px 14px;border-top:1px solid var(--panel2);color:var(--faint);font-size:.8rem;font-weight:600}
+.add-line:hover{color:var(--amber);background:var(--panel2)}
+
+/* summary */
+.sum{background:var(--panel);border:1px solid var(--line);border-radius:var(--rad);padding:16px}
+.sum h2{font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);margin-bottom:12px}
+.sum-row{display:flex;align-items:center;gap:10px;padding:5px 0;font-size:.88rem}
+.sum-row .nm{flex:1;color:var(--dim)}
+.sum-row .bar-bg{flex:2;height:8px;background:var(--ink);border-radius:4px;overflow:hidden}
+.sum-row .bar-bg i{display:block;height:100%;background:var(--amber);border-radius:4px;transition:width .35s}
+.sum-row .v{min-width:104px;text-align:right;font-weight:600}
+.sum-row.big{border-top:1px solid var(--line);margin-top:8px;padding-top:10px;font-family:'Barlow Semi Condensed'}
+.sum-row.big .nm{color:var(--text);font-weight:700}
+.sum-row.big .v{font-weight:800;font-size:1.05rem;color:var(--amber)}
+.pkg-row{padding:7px 0;border-bottom:1px solid var(--panel2)}
+.pkg-row .nm{flex:0 0 240px;line-height:1.25}
+.pkg-nm{display:block;color:var(--text);font-weight:600;font-size:.86rem}
+.pkg-refs{display:block;color:var(--faint);font-size:.68rem;letter-spacing:.02em}
+.pkg-pct{min-width:52px;text-align:right;color:var(--faint);font-size:.74rem}
+.pkg-row .v{font-family:'Barlow Semi Condensed';font-weight:700;font-size:.95rem}
+.pkg-row:hover{background:var(--panel2)}
+@media (max-width:760px){.pkg-row .nm{flex:1 1 auto}.pkg-row .bar-bg,.pkg-pct{display:none}}
+
+/* dialogs / toast */
+.dlg{position:fixed;inset:0;background:rgba(10,13,17,.7);display:none;align-items:center;justify-content:center;z-index:100;padding:16px}
+.dlg.show{display:flex}
+.dlg-card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;width:100%;max-width:380px}
+.dlg-card h3{font-size:1rem;margin-bottom:12px}
+.dlg-list{display:flex;flex-direction:column;gap:6px;max-height:46vh;overflow:auto;margin-bottom:12px}
+.dlg-list .it{display:flex;gap:8px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.dlg-list .it button.nm{flex:1;text-align:left;font-weight:600}
+.dlg-list .it .del{color:var(--red);font-size:.78rem}
+.dlg-row{display:flex;gap:8px}
+.dlg-row input{flex:1}
+.toast{position:fixed;bottom:18px;left:50%;transform:translate(-50%,80px);background:var(--panel2);border:1px solid var(--amber);color:var(--text);padding:9px 18px;border-radius:999px;font-size:.84rem;z-index:120;transition:transform .3s;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.toast.show{transform:translate(-50%,0)}
+
+.empty{padding:30px;text-align:center;color:var(--faint);font-size:.9rem}
+.foot{max-width:1280px;margin:8px auto 30px;padding:0 16px;font-size:.72rem;color:var(--faint);line-height:1.6}
+
+@media (max-width:760px){
+  :root{font-size:14px}
+  .li{grid-template-columns:30px 1fr 96px;grid-template-areas:"sw desc tot" "sw ctl ctl";row-gap:6px}
+  .li>.sw{grid-area:sw}
+  .l-code{display:none}
+  .l-desc{grid-area:desc}
+  .l-tot{grid-area:tot}
+  .l-ctl{grid-area:ctl;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .pname{width:100%;max-width:none}
+  .grand{margin-left:0;text-align:left}
+  .sec-meta{display:none}
+}
+@media (min-width:761px){.l-ctl{display:contents}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ---------- print / PDF: dedicated document ---------- */
+#printDoc{display:none}
+@page{size:A4;margin:13mm 12mm 15mm}
+@media print{
+  body{background:#fff!important;color:#1a1a1a;padding:0!important}
+  body>*:not(#printDoc){display:none!important}
+  #printDoc{display:block!important}
+}
+#printDoc{font-family:'Barlow','Helvetica Neue',Helvetica,Arial,system-ui,sans-serif;color:#1a1a1a;font-size:10.5px;line-height:1.45;font-variant-numeric:tabular-nums}
+#printDoc .pd-head{display:flex;justify-content:space-between;align-items:baseline;border-bottom:3px solid #a97c2f;padding-bottom:8px}
+#printDoc .pd-brand{font-family:'Barlow Semi Condensed','Arial Narrow',Arial,sans-serif;font-weight:800;font-size:13px;letter-spacing:.22em;color:#a97c2f;text-transform:uppercase}
+#printDoc .pd-doc{font-size:9px;letter-spacing:.18em;color:#888;text-transform:uppercase;font-weight:600}
+#printDoc .pd-title{font-family:'Barlow Semi Condensed','Arial Narrow',Arial,sans-serif;font-weight:800;font-size:27px;line-height:1.1;margin:14px 0 2px;color:#111}
+#printDoc .pd-sub{font-size:10px;color:#777;margin-bottom:14px}
+#printDoc .pd-meta{display:grid;grid-template-columns:repeat(4,1fr);gap:8px 18px;margin:0 0 14px;border:1px solid #e3ddd2;background:#faf8f4;padding:10px 12px;border-radius:3px}
+#printDoc .pd-meta b{display:block;font-size:8px;letter-spacing:.14em;text-transform:uppercase;color:#9a8f7d;font-weight:700;margin-bottom:1px}
+#printDoc .pd-meta span{font-size:11px;font-weight:600;color:#222}
+#printDoc .pd-total{display:flex;justify-content:space-between;align-items:center;background:#1d1c1a;color:#fff;padding:12px 16px;border-radius:3px;margin-bottom:18px;break-inside:avoid}
+#printDoc .pd-total .k{font-size:8.5px;letter-spacing:.16em;text-transform:uppercase;color:#b6ad9d;font-weight:700;margin-bottom:2px}
+#printDoc .pd-total .v{font-family:'Barlow Semi Condensed','Arial Narrow',Arial,sans-serif;font-weight:800;font-size:15px}
+#printDoc .pd-total .main-v{font-size:26px;color:#e8b454}
+#printDoc h2.pd-h2{font-family:'Barlow Semi Condensed','Arial Narrow',Arial,sans-serif;font-weight:800;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#111;margin:18px 0 6px;break-after:avoid}
+#printDoc table{width:100%;border-collapse:collapse}
+#printDoc .pd-sumtbl th{font-size:8px;letter-spacing:.12em;text-transform:uppercase;color:#9a8f7d;text-align:left;padding:4px 6px;border-bottom:1.5px solid #1d1c1a}
+#printDoc .pd-sumtbl td{padding:4.5px 6px;border-bottom:1px solid #eee7da;font-size:10.5px}
+#printDoc .pd-sumtbl .r,#printDoc .pd-tbl .r{text-align:right}
+#printDoc .pd-sumtbl tr.tot td{border-top:1.5px solid #1d1c1a;border-bottom:none;font-weight:700;font-size:11px}
+#printDoc .pd-sumtbl tr.net td{background:#faf8f4;font-weight:600}
+#printDoc .pd-sec{margin-top:16px}
+#printDoc .pd-sec-h{display:flex;justify-content:space-between;align-items:baseline;border-left:3px solid #a97c2f;padding:3px 0 3px 9px;background:#faf8f4;break-after:avoid;break-inside:avoid}
+#printDoc .pd-sec-h .nm{font-family:'Barlow Semi Condensed','Arial Narrow',Arial,sans-serif;font-weight:800;font-size:12.5px;color:#111}
+#printDoc .pd-sec-h .nm i{font-style:normal;color:#a97c2f;margin-right:7px}
+#printDoc .pd-sec-h .tt{font-weight:700;font-size:11.5px;padding-right:6px}
+#printDoc .pd-tbl th{font-size:7.5px;letter-spacing:.12em;text-transform:uppercase;color:#9a8f7d;text-align:left;padding:4px 5px;border-bottom:1px solid #d9d0c0}
+#printDoc .pd-tbl td{padding:3.5px 5px;border-bottom:1px solid #f1ece2;vertical-align:top;font-size:10px}
+#printDoc .pd-tbl tr{break-inside:avoid}
+#printDoc .pd-tbl .sub td{padding-top:8px;font-size:8.5px;letter-spacing:.1em;text-transform:uppercase;color:#a97c2f;font-weight:700;border-bottom:1px solid #e3ddd2}
+#printDoc .pd-tbl .code{color:#a39884;font-size:9px;white-space:nowrap}
+#printDoc .pd-tbl .note{display:block;color:#999;font-size:8.5px;margin-top:1px}
+#printDoc .pd-tbl tr.stot td{border-top:1px solid #c9bda6;border-bottom:none;font-weight:700;padding-top:5px}
+#printDoc .pd-notes{margin-top:20px;border-top:1px solid #d9d0c0;padding-top:10px;break-inside:avoid}
+#printDoc .pd-notes h3{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:#9a8f7d;margin-bottom:4px}
+#printDoc .pd-notes p{font-size:9px;color:#666;margin-bottom:3px}
+#printDoc .pd-foot{margin-top:16px;border-top:3px solid #a97c2f;padding-top:7px;display:flex;justify-content:space-between;font-size:8.5px;color:#888;break-inside:avoid}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-row">
+    <div>
+      <div class="brand">Supreme Projects Ltd · Live Estimator <button id="themeBtn" title="Toggle light/dark theme" style="margin-left:10px;font-size:.78rem;vertical-align:middle;border:1px solid var(--line);border-radius:6px;padding:1px 7px;background:var(--panel2)">◐</button></div>
+      <input class="pname" id="pname" placeholder="Untitled project" autocomplete="off">
+    </div>
+    <div class="chips" id="chips"></div>
+    <div class="grand">
+      <div class="lbl">Total ex VAT</div>
+      <div class="val" id="gTotal">£0</div>
+    </div>
+  </div>
+  <div class="band-wrap">
+    <div class="band">
+      <div class="seg"><span>All low</span><span>All high</span></div>
+      <div class="marker" id="marker" data-v=""></div>
+    </div>
+    <div class="band-ends"><span>Best case <b id="bLow">£0</b></span><span id="bPos"></span><span>Worst case <b id="bHigh">£0</b></span></div>
+  </div>
+</header>
+
+<div class="bar">
+  <div class="search"><input id="q" placeholder="Search items, codes, notes…" autocomplete="off"></div>
+  <span class="bar-lab">Reprice all</span>
+  <div class="seg-ctl dial" id="dial">
+    <button class="b-low" data-b="LOW">LOW</button>
+    <button class="b-mid" data-b="MID">MID</button>
+    <button class="b-high" data-b="HIGH">HIGH</button>
+  </div>
+  <div class="seg-ctl" id="filt">
+    <button data-f="all" class="on">All</button>
+    <button data-f="on">Included</button>
+    <button data-f="off">Excluded</button>
+  </div>
+  <button class="btn primary" id="resetBtn">+ New / Reset</button>
+  <button class="btn" id="jsonInBtn">Restore</button>
+  <button class="btn" id="saveBtn">Save</button>
+  <button class="btn" id="loadBtn">Open</button>
+  <button class="btn" id="csvBtn">Export Excel</button>
+  <button class="btn" id="printBtn">Print / PDF</button>
+  <button class="btn" id="cmpBtn">Compare</button>
+  <button class="btn" id="jsonOutBtn">Backup</button>
+  <input type="file" id="jsonFile" accept=".json,application/json" style="display:none">
+</div>
+
+<div class="settings" id="settings"></div>
+
+<main class="main" id="main"></main>
+
+<div class="foot">
+  <span id="unitLegend"></span> · Rates: <span style="color:var(--green)">L</span> low · <span style="color:var(--amber)">M</span> mid · <span style="color:var(--red)">H</span> high · <span style="color:var(--blue)">£</span> manual<br>
+  Scaling is set by the unit you choose on each line: m² / m³ / lm / t follow GIA · months / weeks follow the programme · per-dwelling nr items follow the unit count · other nr items stay fixed. Edited quantities re-baseline to the current metrics.
+</div>
+
+<div class="dlg" id="dlgReset"><div class="dlg-card">
+  <h3>New estimate</h3>
+  <p style="color:var(--dim);font-size:.85rem;margin-bottom:14px;line-height:1.5">Start from a clean sheet (all quantities empty, nothing included), or load the Caldecotte REV15 baseline with all template quantities pre-filled. Unsaved changes are lost.</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <button class="btn" id="resetBlank">Blank estimate</button>
+    <button class="btn" id="resetTpl">Caldecotte baseline</button>
+    <button class="btn" data-close style="margin-left:auto">Cancel</button>
+  </div>
+</div></div>
+
+<div class="dlg" id="dlgSave"><div class="dlg-card">
+  <h3>Save estimate</h3>
+  <div class="dlg-row"><input id="saveName" placeholder="Estimate name"><button class="btn" id="saveGo">Save</button></div>
+  <div style="margin-top:10px;text-align:right"><button class="btn" data-close>Cancel</button></div>
+</div></div>
+
+<div class="dlg" id="dlgLoad"><div class="dlg-card">
+  <h3>Saved estimates</h3>
+  <div class="dlg-list" id="loadList"></div>
+  <div style="text-align:right"><button class="btn" data-close>Close</button></div>
+</div></div>
+
+<div class="dlg" id="dlgRates"><div class="dlg-card" style="max-width:720px;width:94vw">
+  <h3 id="rcEdTitle">Rate card</h3>
+  <input id="rcEdFilter" placeholder="Filter lines…" style="width:100%;margin:8px 0">
+  <div style="display:grid;grid-template-columns:56px 1fr 70px 70px 70px;gap:6px;font-size:.7rem;color:var(--dim)"><span></span><span></span><b style="text-align:right">LOW</b><b style="text-align:right">MID</b><b style="text-align:right">HIGH</b></div>
+  <div id="rcEdBody" style="max-height:55vh;overflow:auto"></div>
+  <div style="text-align:right;margin-top:10px"><button class="btn" data-close>Close</button></div>
+</div></div>
+
+<div class="dlg" id="dlgCompare"><div class="dlg-card" style="max-width:760px;width:94vw">
+  <h3>Compare estimates</h3>
+  <div class="dlg-row" style="margin:8px 0">
+    <select id="cmpA" style="flex:1"></select>
+    <span style="color:var(--dim)">vs</span>
+    <select id="cmpB" style="flex:1"></select>
+    <button class="btn" id="cmpGo">Compare</button>
+  </div>
+  <div id="cmpOut" style="max-height:60vh;overflow:auto"></div>
+  <div style="text-align:right;margin-top:10px"><button class="btn" data-close>Close</button></div>
+</div></div>
+
+<div id="printDoc"></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const DATA = [{"id":"0","name":"Facilitating Works","subs":[{"code":"0.1","name":"Demolition & major strip out","items":[["0.1.1","Demolition of roof / structural elements","per drawing",1,"nr","MID",55000,40000,55000,75000,"Caldecotte REV15"],["0.1.2","Enlargement of window openings","Allow \u00a3500/nr based on Caldecotte data",10,"nr","MID",500,400,500,700,"Caldecotte REV15"],["0.1.3","Soft strip works","assume by others",0,"nr","MID",null,5000,15000,35000,"Market benchmark"],["0.1.4","Tree / vegetation removal","",1,"nr","MID",2000,800,2000,5000,"Market benchmark"],["0.1.5","Asbestos removal","subject to survey",0,"nr","MID",null,3000,15000,60000,"Market benchmark"],["0.1.6","Underground demolition","",1,"nr","MID",10000,5000,10000,25000,"Market benchmark"],["0.1.7","Rubbish removal / strip-out skip hire","Lump sum for heavy skip / RORO during strip",1,"nr","MID",8000,6000,8000,12000,"Industry benchmark"],["0.1.8","Waste transfer & disposal charges","Tip fees & hazardous waste disposal",1,"nr","MID",3000,2000,3000,5000,"Industry benchmark"],["0.1.9","Temporary propping / needling","Structural support to new openings",0,"nr","MID",5000,2500,5000,12000,"Industry benchmark"]]},{"code":"0.2","name":"Pre-start surveys & reports","items":[["0.2.1","Asbestos / hazardous materials survey","TBC",0,"nr","MID",null,500,1200,3500,"Market benchmark"],["0.2.2","Topographical survey","TBC",0,"nr","MID",null,800,1800,4500,"Market benchmark"],["0.2.3","Structural survey","TBC",0,"nr","MID",null,1500,3500,9000,"Market benchmark"],["0.2.4","Ventilation test (Part F)","63 units x \u00a350 on Caldecotte",63,"nr","MID",50,35,50,85,"Market benchmark"],["0.2.5","Air permeability test","TBC",0,"nr","MID",null,250,450,900,"Market benchmark"],["0.2.6","Energy strategy / SAPs","TBC",0,"nr","MID",null,1500,4500,12000,"Market benchmark"],["0.2.7","As-built SAPs / EPCs","TBC",0,"nr","MID",null,80,150,300,"Market benchmark"],["0.2.8","Acoustic test","TBC",0,"nr","MID",null,350,600,1500,"Market benchmark"],["0.2.9","EWS1","TBC",0,"nr","MID",null,2500,5500,15000,"Market benchmark"],["0.2.10","Building control fees","TBC",0,"nr","MID",null,2000,8000,25000,"Market benchmark"],["0.2.11","Planning fees","TBC",0,"nr","MID",null,1000,5000,30000,"Market benchmark"],["0.2.12","Other surveys (PSUM)","",1,"nr","MID",null,500,2500,10000,"Market benchmark"],["0.2.13","Ecological survey (bats / birds / newts)","Phase 1 habitat + protected species",1,"nr","MID",2500,1500,2500,4000,"CIEEM guidance"],["0.2.14","Ground investigation (boreholes / trial pits)","SI to BS 5930",1,"nr","MID",4500,3000,4500,7500,"Industry benchmark"],["0.2.15","Contamination assessment (Phase 1/2)","Desk study + intrusive if required",1,"nr","MID",3500,2000,3500,6000,"Industry benchmark"],["0.2.16","Archaeological desk-based assessment","Historic England guidance",1,"nr","MID",2000,1200,2000,3500,"CIfA guidance"],["0.2.17","Biodiversity Net Gain (BNG) baseline","Metric 4.0 baseline + delivery plan",1,"nr","MID",2500,1500,2500,4500,"DEFRA BNG 2024"],["0.2.18","Arboricultural survey (BS 5837)","Tree constraints & protection plan",1,"nr","MID",1200,800,1200,2000,"BS 5837:2012"],["0.2.19","Party wall awards","Per award \u2014 surveyor fees",2,"nr","MID",1500,1000,1500,2500,"RICS guidance"]]},{"code":"0.3","name":"Statutory fees & planning obligations","items":[["0.3.1","Planning application fees","LPA planning fees",1,"nr","MID",3000,600,3000,15000,"Planning Portal"],["0.3.2","Building Control fees (full plans + inspection)","LABC or AI",1,"nr","MID",5000,2500,5000,10000,"LABC rates"],["0.3.3","CIL (Community Infrastructure Levy)","If applicable \u2014 TBC via LPA",1,"nr","MID",0,0,25000,250000,"LPA CIL schedule"],["0.3.4","s106 obligations","Affordable housing / open space / highways",1,"nr","MID",0,0,50000,500000,"s106 agreement"],["0.3.5","Build-over / wayleave agreements","Thames Water / utility co",1,"nr","MID",2500,1500,2500,5000,"Thames Water"]]}]},{"id":"1","name":"Substructure","subs":[{"code":"1.1","name":"Foundations & excavation","items":[["1.1.1","Excavation","\u00a34,000 nr \u2014 Caldecotte REV15",1,"nr","MID",4000,3000,4000,6000,"Caldecotte REV15"],["1.1.2","Disposal of soil off-site","Caldecotte \u00a36,000 lump \u2248 24 m\u00b3 @ \u00a3250/m\u00b3",24,"m\u00b3","MID",250,150,250,400,"Caldecotte REV15"],["1.1.3","Hardcore concrete blinding","\u00a340/m\u00b2",0,"m\u00b2","MID",40,55,70,90,"Caldecotte REV15"],["1.1.4","Foundation concrete works","assume 1m deep",30,"m\u00b3","MID",300,250,300,380,"Caldecotte REV15"],["1.1.5","Reinforcement","110 kg/m\u00b3",3,"t","MID",1500,1200,1500,1800,"Caldecotte REV15"],["1.1.6","Formwork","\u00a370/m\u00b2",20,"m\u00b2","MID",70,55,70,90,"Caldecotte REV15"],["1.1.7","DPM / gas membrane to GF slab","Incl. radon barrier if required",0,"m\u00b2","MID",12,8,12,18,"Industry benchmark"],["1.1.8","Underpinning (provisional)","Subject to SE design",0,"lm","MID",1200,800,1200,2000,"Industry benchmark"],["1.1.9","Mini-piling (provisional)","Per pile incl. mat & mob",0,"nr","MID",500,350,500,800,"Industry benchmark"]]},{"code":"1.2","name":"Lift pits","items":[["1.2.1","Lift pit construction","",0,"nr","MID",null,8000,15000,28000,"Market benchmark"]]},{"code":"1.3","name":"Crane bases","items":[["1.3.1","Crane base","",0,"nr","MID",null,3000,8000,18000,"Market benchmark"]]}]},{"id":"2","name":"Superstructure","subs":[{"code":"2.1","name":"Floors","items":[["2.1.1","Timber cassette flooring","Caldecotte: \u00a3100/m\u00b2",2910,"m\u00b2","MID",100,85,100,120,"Caldecotte REV15"],["2.1.2","Fire plasterboard to joists","2 layers",3237,"m\u00b2","MID",45,38,45,55,"Caldecotte REV15"],["2.1.3","Cement screed GF","Caldecotte: \u00a340/m\u00b2",965,"m\u00b2","MID",40,32,40,50,"Caldecotte REV15"],["2.1.4","Cement screed upper floors","Caldecotte: \u00a330/m\u00b2",965,"m\u00b2","MID",30,25,30,38,"Caldecotte REV15"],["2.1.5","Acoustic floor treatment (resilient layer)","Part E upgrade between dwellings",0,"m\u00b2","MID",22,16,22,30,"Industry benchmark"]]},{"code":"2.2","name":"Structural frame","items":[["2.2.1","Steelwork frame","Caldecotte: \u00a32,500/t",115,"t","MID",2500,2200,2500,3000,"Caldecotte REV15"],["2.2.2","Steelwork roof","existing steel reused",10,"t","MID",1200,1000,1200,1500,"Caldecotte REV15"],["2.2.3","Steel connection design","PSUM",1,"nr","MID",10000,5000,10000,22000,"Market benchmark"],["2.2.4","Steelwork connections","",1,"nr","MID",10000,5000,10000,25000,"Market benchmark"],["2.2.5","Metsec SFS","\u00a340/lm",280,"lm","MID",40,30,40,55,"Caldecotte REV15"],["2.2.6","Steel lift core","cut through overrun",1,"nr","MID",10000,6000,10000,22000,"Market benchmark"],["2.2.7","Lintels & padstones","Supply & install per opening",0,"nr","MID",280,180,280,420,"Industry benchmark"]]},{"code":"2.3","name":"Roof","items":[["2.3.1","Pitched roof (ventilated)","Caldecotte: \u00a3250/m\u00b2",1331.5789,"m\u00b2","MID",250,200,250,320,"Caldecotte REV15"],["2.3.2","External soffits","\u00a3150/m\u00b2",280,"m\u00b2","MID",150,120,150,200,"Caldecotte REV15"],["2.3.3","Loft insulation 400mm","\u00a335/m\u00b2",965,"m\u00b2","MID",35,28,35,45,"Caldecotte REV15"],["2.3.4","AOV (head of stairs)","\u00a31,500/nr",3,"nr","MID",1500,1200,1500,2000,"Caldecotte REV15"],["2.3.5","Roof access hatch","\u00a33,000/nr",1,"nr","MID",3000,1800,3000,6500,"Market benchmark"],["2.3.6","Roof drainage (gutter)","200mm deepflow",180,"lm","MID",40,28,40,75,"Market benchmark"],["2.3.7","Roof drainage (downpipes)","100mm round \u2014 per downpipe, full height",7,"nr","MID",650,450,650,950,"Market benchmark"],["2.3.8","Roof drainage accessories","connections & fixings",136,"nr","MID",45,30,45,85,"Market benchmark"],["2.3.9","Temporary waterproofing","PSUM",1,"nr","MID",10000,5000,10000,25000,"Market benchmark"],["2.3.10","Parapet copings / cappings","",0,"lm","MID",95,70,95,140,"Industry benchmark"]]},{"code":"2.4","name":"Stairs & ramps","items":[["2.4.1","Staircases","Caldecotte: \u00a38,000/nr",3,"nr","MID",8000,6000,8000,12000,"Caldecotte REV15"],["2.4.2","Metal balustrading & handrails","powder coated",48,"lm","MID",300,250,300,400,"Caldecotte REV15"],["2.4.3","Balconies / Juliet guarding","Per nr installed",0,"nr","MID",1200,800,1200,2500,"Industry benchmark"]]},{"code":"2.5","name":"External walls","items":[["2.5.1","Brick repair & cleaning","Caldecotte \u00a310,000 PSUM \u2248 860 m\u00b2 @ ~\u00a312/m\u00b2",860,"m\u00b2","MID",12,8,12,15,"Caldecotte REV15"],["2.5.2","EWI / Metsec & brick slip system","Caldecotte: \u00a3370/m\u00b2",780,"m\u00b2","MID",370,320,370,430,"Caldecotte = Marlborough Court rate"],["2.5.3","Stone cladding","\u00a3100/lm",470,"lm","MID",100,80,100,180,"Market benchmark"],["2.5.4","Cavity / fire barriers within EWI","Horizontal & vertical to ADB",0,"lm","MID",18,12,18,28,"Industry benchmark"],["2.5.5","Render system (silicone thin-coat)","Alternative to brick slip zones",0,"m\u00b2","MID",110,90,110,140,"Industry benchmark"]]},{"code":"2.6","name":"External windows & doors","items":[["2.6.1","uPVC windows / doors","Caldecotte: \u00a3360/m\u00b2",460,"m\u00b2","MID",360,300,360,430,"Caldecotte REV15"],["2.6.2","Curtain wall glazing","Caldecotte: \u00a3565/m\u00b2",410,"m\u00b2","MID",565,480,565,680,"Caldecotte REV15"],["2.6.3","EPDM weathering","\u00a315/lm",1140,"lm","MID",15,10,15,25,"Market benchmark"],["2.6.4","Entrance canopy","",0,"nr","MID",3500,2000,3500,7000,"Industry benchmark"]]},{"code":"2.7","name":"Internal doors","items":[["2.7.1","Internal single doors","Caldecotte: \u00a3430/nr (supply \u00a3280)",256,"nr","MID",430,350,430,550,"Caldecotte REV15; supply \u00a3280"],["2.7.2","Internal double doors","Caldecotte: \u00a3790/nr",11,"nr","MID",790,650,790,950,"Caldecotte REV15"],["2.7.3","Flat entrance doors","Caldecotte: \u00a3700/nr",63,"nr","MID",700,580,700,850,"Caldecotte REV15"],["2.7.4","Other single doors","\u00a3600/nr",13,"nr","MID",600,400,600,900,"Market benchmark"],["2.7.5","Other double doors","",1,"nr","MID",1000,700,1000,1500,"Market benchmark"],["2.7.6","Riser doors single","Caldecotte: \u00a3750/nr",4,"nr","MID",750,600,750,900,"Caldecotte REV15"],["2.7.7","Riser doors double","Caldecotte: \u00a31,100/nr",16,"nr","MID",1100,900,1100,1300,"Caldecotte REV15"],["2.7.8","Access panels","Caldecotte: \u00a3200/nr",63,"nr","MID",200,150,200,280,"Caldecotte REV15"]]},{"code":"2.8","name":"Internal walls & partitions","items":[["2.8.1","Party wall Type P1","Caldecotte: \u00a370/m\u00b2",2480,"m\u00b2","MID",70,60,70,85,"Caldecotte REV15"],["2.8.2","Ext perimeter wall (P2)","Caldecotte: \u00a340/m\u00b2",1989,"m\u00b2","MID",40,35,40,50,"Caldecotte REV15"],["2.8.3","Apt internal wall (P3)","Caldecotte: \u00a345/m\u00b2",3067,"m\u00b2","MID",45,38,45,55,"Caldecotte REV15"],["2.8.4","General internal wall (P3 \u2014 second line)","Caldecotte: \u00a343/m\u00b2",213.6,"m\u00b2","MID",45,38,45,55,"Caldecotte REV15"],["2.8.5","Internal walls P4","Caldecotte: \u00a343/m\u00b2",159,"m\u00b2","MID",43,38,43,55,"Caldecotte REV15"],["2.8.5b","Internal walls P5 (dot & dab)","Caldecotte: \u00a350/m\u00b2",450,"m\u00b2","MID",50,42,50,62,"Caldecotte REV15"],["2.8.6","Fire wall (P7)","Caldecotte: \u00a375/m\u00b2",361,"m\u00b2","MID",75,65,75,90,"Caldecotte REV15"],["2.8.7","Shaft / lift wall (P8/9)","Caldecotte: \u00a3120/m\u00b2",318.5,"m\u00b2","MID",120,100,120,150,"Caldecotte REV15"],["2.8.8","Deflection head detail","Caldecotte: \u00a36/lm",2033,"lm","MID",6,4,6,10,"Market benchmark"],["2.8.9","Forming door openings","Caldecotte: \u00a325/nr",344,"nr","MID",25,18,25,45,"Market benchmark"],["2.8.10","Forming letterboxes for services","Caldecotte: \u00a350/nr",63,"nr","MID",50,35,50,95,"Market benchmark"]]},{"code":"2.9","name":"Main contractor cost items (scaffold)","items":[["2.9.1","Scaffold progressive erection","Caldecotte: \u00a3100,000 PSUM",1,"nr","MID",100000,70000,100000,180000,"Market benchmark"],["2.9.2","Scaffold edge protection","",1,"nr","MID",5760,3500,5760,10000,"Market benchmark"],["2.9.3","Internal access platforms","",1,"nr","MID",15000,8000,15000,28000,"Market benchmark"],["2.9.4","Scaffold design","",1,"nr","MID",1000,650,1000,2500,"Market benchmark"],["2.9.5","Builders trestles / temp access","",1,"nr","MID",5760,3500,5760,10000,"Market benchmark"],["2.9.6","Scaffold cleaning","",1,"nr","MID",5760,3500,5760,10000,"Market benchmark"]]}]},{"id":"3","name":"Internal Finishes","subs":[{"code":"3.1","name":"Wall finishes","items":[["3.1.1","Wall tape & jointing","Caldecotte: \u00a37/m\u00b2",13528.6,"m\u00b2","MID",7,5,7,9,"Caldecotte REV15"],["3.1.2","Tiled walls (WC/bath/shower)","tiles @ \u00a317 supply + install",1736,"m\u00b2","MID",56,45,56,70,"Caldecotte REV15; supply \u00a317/m\u00b2"],["3.1.3","Bath wall waterproofing","perimeter only",75,"nr","MID",80,55,80,140,"Market benchmark"],["3.1.4","Emulsion paint to walls","Caldecotte: \u00a38/m\u00b2",13528.6,"m\u00b2","MID",8,6,8,10,"Caldecotte REV15"],["3.1.5","Decoration / mastic to woodwork","per flat",63,"nr","MID",200,140,200,350,"Market benchmark"]]},{"code":"3.2","name":"Floor finishes","items":[["3.2.1","LVT / engineered flooring","supply \u00a317/m\u00b2; Caldecotte: \u00a342/m\u00b2 incl install",2891,"m\u00b2","MID",42,35,42,52,"Caldecotte REV15; supply \u00a317/m\u00b2"],["3.2.2","Floor tiling (bath/shower)","supply \u00a317/m\u00b2; total \u00a356/m\u00b2",298,"m\u00b2","MID",56,45,56,68,"Caldecotte REV15"],["3.2.3","Communal area tiles","Caldecotte: \u00a350/m\u00b2",298,"m\u00b2","MID",50,42,50,65,"Caldecotte REV15"],["3.2.4","Carpet to communal areas","supply \u00a315/m\u00b2; total \u00a333/m\u00b2",582,"m\u00b2","MID",33,25,33,42,"Caldecotte REV15; supply \u00a315/m\u00b2"],["3.2.5","Carpet to staircases","Caldecotte: \u00a31,000/flight",3,"nr","MID",1000,700,1000,1500,"Caldecotte REV15"],["3.2.6","Matwells to entrances","",1,"nr","MID",1500,900,1500,2800,"Market benchmark"],["3.2.7","Skirting 100mm","Caldecotte: \u00a38/lm",3946,"lm","MID",8,6,8,11,"Caldecotte REV15"],["3.2.8","Stair nosing","Caldecotte: \u00a325/lm",75,"lm","MID",25,18,25,45,"Market benchmark"],["3.2.9","Window boards / internal cills","Per window",0,"nr","MID",45,30,45,65,"Industry benchmark"]]},{"code":"3.3","name":"Ceiling finishes","items":[["3.3.1","Ceiling board 1 skin","Lower floors \u00a333/m\u00b2 (2,900m\u00b2) + 3rd floor \u00a340/m\u00b2 (975m\u00b2)",0,"m\u00b2","MID",null,28,33,42,"Caldecotte REV15"],["3.3.2","Ceiling tape & jointing","Caldecotte: \u00a37/m\u00b2",3875,"m\u00b2","MID",7,5,7,9,"Caldecotte REV15"],["3.3.3","Emulsion paint to ceiling","Caldecotte: \u00a39/m\u00b2",3875,"m\u00b2","MID",9,7,9,12,"Caldecotte REV15"],["3.3.4","MF ceiling / bulkheads to communal areas","",0,"m\u00b2","MID",55,45,55,70,"Industry benchmark"]]},{"code":"3.4","name":"Snagging / de-snagging","items":[["3.4.1","Snagging per unit","Caldecotte: \u00a3300/unit",63,"nr","MID",300,250,300,400,"Caldecotte REV15"]]},{"code":"3.5","name":"Final cleans","items":[["3.5.1","Builders clean","Post-works rough clean",2910,"m\u00b2","MID",2,1.5,2,3,"Industry benchmark"],["3.5.2","Sparkle / pre-handover clean","Deep clean to handover standard",2910,"m\u00b2","MID",3,2.5,3,4.5,"Industry benchmark"],["3.5.3","Window cleaning (internal & external)","All glazing pre-handover",460,"m\u00b2","MID",1.5,1,1.5,2.5,"Industry benchmark"]]}]},{"id":"4","name":"Fittings, Furnishings & Equipment","subs":[{"code":"4.1","name":"FF&E","items":[["4.1.1","Kitchen supply (client supplier)","Caldecotte: \u00a34,190/unit",63,"nr","MID",4190,3500,4190,5500,"Caldecotte = client supplier"],["4.1.2","Kitchen installation","Caldecotte: \u00a31,000/unit",63,"nr","MID",1000,800,1000,1200,"Caldecotte REV15"],["4.1.3","Bathroom mirror cabinet (LED)","Caldecotte: \u00a3300/nr",74,"nr","MID",300,220,300,400,"Caldecotte REV15"],["4.1.4","Main lobby fit-out","PSUM",1,"nr","MID",0,5000,15000,45000,"Market benchmark"],["4.1.5","Sundry / special purpose fittings","PSUM",1,"nr","MID",5000,3000,5000,12000,"Market benchmark"],["4.1.6","Emergency signage","Caldecotte: \u00a36,000 lump",1,"nr","MID",6000,3500,6000,12000,"Market benchmark"],["4.1.7","Marketing suite / show flat fit-out","Optional \u2014 for spec residential",0,"nr","MID",25000,15000,25000,45000,"Industry benchmark"],["4.1.8","Wayfinding & signage package (internal)","Unit numbering, floor signs",1,"nr","MID",5000,3000,5000,8000,"Industry benchmark"],["4.1.9","Built-in wardrobes (optional)","Per bedroom",0,"nr","MID",800,550,800,1200,"Industry benchmark"],["4.1.10","White goods package (optional)","Confirm vs kitchen supply scope",0,"nr","MID",1200,900,1200,1800,"Industry benchmark"],["4.1.11","Window blinds (optional)","Per window",0,"nr","MID",150,90,150,250,"Industry benchmark"],["4.1.12","Post box bank","Communal mail, per unit",0,"nr","MID",60,40,60,90,"Industry benchmark"]]}]},{"id":"5","name":"M&E Services","subs":[{"code":"5.1","name":"Water distribution","items":[["5.1.1","Water main runs per unit","Caldecotte: \u00a31,650/nr",63,"nr","MID",1650,1400,1650,2000,"Caldecotte REV15"],["5.1.2","Water hygiene \u2014 chlorination & certification","Whole system pre-handover",0,"nr","MID",2500,1500,2500,4500,"L8 ACOP"]]},{"code":"5.2","name":"Heating distribution","items":[["5.2.1","Towel rail chrome + valves","supply \u00a3100 + install \u00a3150",74,"nr","MID",250,200,250,320,"Caldecotte REV15"],["5.2.2","Electrical underfloor heating","if applicable",0,"m\u00b2","MID",null,55,85,140,"Market benchmark"],["5.2.3","Thermostat","",0,"nr","MID",null,120,220,450,"Market benchmark"]]},{"code":"5.3","name":"Heat source / central heating","items":[["5.3.1","Main runs & distribution per unit","Caldecotte: \u00a31,800/nr",63,"nr","MID",1800,1500,1800,2200,"Caldecotte REV15"],["5.3.2","Main water tank & booster system","PSUM \u2014 Caldecotte: \u00a365,000",1,"nr","MID",65000,55000,65000,85000,"Caldecotte REV15"],["5.3.3","Landlord / utility sub-metering","Per unit",0,"nr","MID",350,250,350,500,"Industry benchmark"]]},{"code":"5.4","name":"Local heating","items":[["5.4.1","Unvented HW cylinder 150L","supply \u00a3634\u2013\u00a31,150; Caldecotte all-in \u00a31,150/nr",16,"nr","MID",1150,900,1150,1400,"supply \u00a3634\u2013\u00a31,150"],["5.4.2","Unvented HW cylinder 120L","supply \u00a3550; Caldecotte all-in \u00a3950/nr",47,"nr","MID",950,800,950,1200,"supply \u00a3550"],["5.4.3","Electric radiators","supply \u00a3110, install \u00a355, cable \u00a355; \u00a3230/nr Caldecotte",287,"nr","MID",230,190,230,290,"supply \u00a3110, install \u00a355"]]},{"code":"5.5","name":"Sanitary installations","items":[["5.5.1","Bathroom (WC+WHB+bath+shower) 1st fix","Caldecotte: \u00a31,900/nr",57,"nr","MID",1900,1600,1900,2400,"Caldecotte REV15"],["5.5.2","Bathroom 2nd fix","Caldecotte: \u00a31,600/nr",57,"nr","MID",1600,1300,1600,2000,"Caldecotte REV15"],["5.5.3","Shower room (WC+WHB+shower) 1st fix","Caldecotte: \u00a32,150/nr",17,"nr","MID",2150,1800,2150,2600,"Caldecotte REV15"],["5.5.4","Shower room 2nd fix","Caldecotte: \u00a31,600/nr",17,"nr","MID",1600,1300,1600,2000,"Caldecotte REV15"],["5.5.5","Mastic to bathrooms / WCs","Caldecotte: \u00a3162/nr",74,"nr","MID",162,130,162,200,"Caldecotte REV15"],["5.5.6","Kitchen sink 1st & 2nd fix","EXCLUDED \u2014 kitchen sink cost included in kitchen supply (\u00a34,190)",0,"nr","MID",null,350,400,500,"Caldecotte REV15"]]},{"code":"5.6","name":"Ventilation","items":[["5.6.1","Extract ventilation MEV","Caldecotte: \u00a31,100/nr",62,"nr","MID",1100,900,1100,1400,"Caldecotte REV15"],["5.6.2","MVHR unit","EXCLUDED \u2014 included within MEV/ventilation system",0,"nr","MID",null,1200,2200,4500,"Market benchmark"],["5.6.3","CFD modelling","PSUM",1,"nr","MID",6000,3500,6000,12000,"Market benchmark"],["5.6.4","Mechanical smoke ventilation","incl. ducting PSUM",1,"nr","MID",80000,65000,80000,100000,"Caldecotte REV15"]]},{"code":"5.7","name":"Disposal / drainage","items":[["5.7.1","Drainage to soil stack per unit","Caldecotte: \u00a3500/nr",63,"nr","MID",500,400,500,650,"Caldecotte REV15"],["5.7.2","SVP vertical per unit","Caldecotte: \u00a3500/nr",63,"nr","MID",500,400,500,650,"Caldecotte REV15"]]},{"code":"5.8","name":"Electrical installations","items":[["5.8.1","Electrical mains / sub-mains per unit","Caldecotte: \u00a31,300/nr",63,"nr","MID",1300,1100,1300,1600,"Caldecotte REV15"],["5.8.2","AFDD consumer unit","Caldecotte: \u00a3650/nr",63,"nr","MID",650,550,650,800,"Caldecotte REV15"],["5.8.3","Fire detectors","Caldecotte: \u00a3100/nr",100,"nr","MID",100,80,100,130,"Caldecotte REV15"],["5.8.4","Emergency lighting","Caldecotte: \u00a390/nr",180,"nr","MID",90,70,90,120,"Caldecotte REV15"],["5.8.5","Allowance switch room","PSUM",1,"nr","MID",6000,3500,6000,15000,"Market benchmark"],["5.8.6","Allowance plant room","PSUM",1,"nr","MID",6000,3500,6000,15000,"Market benchmark"],["5.8.7","Equipotential bonding (EPB)","Caldecotte: \u00a315,000 lump",1,"nr","MID",15000,12000,15000,20000,"Caldecotte REV15"],["5.8.8","1st fix power & lighting","Caldecotte: \u00a335/point",7000,"nr","MID",35,28,35,45,"Caldecotte REV15; ~100 pts/unit"],["5.8.9","2nd fix power & lighting","Caldecotte: \u00a320/point",7000,"nr","MID",20,16,20,26,"Caldecotte REV15"],["5.8.10","External / landscaping electrical","Caldecotte: \u00a3250/nr",20,"nr","MID",250,150,250,500,"Market benchmark"],["5.8.11","EV charging points (Mode 3, 7kW)","Per bay \u2014 allow 1 per dwelling target",0,"nr","MID",1200,900,1200,1800,"Part S Bldg Regs"],["5.8.12","Photovoltaic / solar PV","Per kWp installed",0,"nr","MID",1800,1400,1800,2400,"MCS installer quotes"],["5.8.13","Air source heat pump (ASHP)","Per dwelling if low-carbon heating",0,"nr","MID",4500,3500,4500,6500,"MCS installer quotes"],["5.8.14","Battery storage (domestic)","5kWh battery per dwelling",0,"nr","MID",5000,3500,5000,7000,"MCS installer quotes"],["5.8.15","Electrical testing & certification (EIC per unit)","NICEIC / NAPIT certs",0,"nr","MID",120,90,120,180,"Industry benchmark"]]},{"code":"5.9","name":"Lift(s)","items":[["5.9.1","Passenger lift","Caldecotte: \u00a360,000/nr",1,"nr","MID",60000,50000,60000,80000,"Caldecotte REV15"],["5.9.2","Lift 12-month service & LOLER inspection","First-year maintenance",0,"nr","MID",2500,1800,2500,4000,"Industry benchmark"]]},{"code":"5.10","name":"Fire & lightning protection","items":[["5.10.1","Fire suppression / sprinklers","PSUM",1,"nr","MID",35000,25000,35000,50000,"Caldecotte REV15"],["5.10.2","Fire collars","Caldecotte: \u00a330,000 lump",1,"nr","MID",30000,15000,30000,60000,"Market benchmark"],["5.10.3","Fire stopping (compartmentation)","Caldecotte: \u00a3650/flat",63,"nr","MID",650,550,650,800,"Caldecotte REV15"],["5.10.4","ARC eaves firestop","Caldecotte: \u00a340/m",185,"lm","MID",40,25,40,65,"Market benchmark"],["5.10.5","Dry riser inlets","Caldecotte: \u00a330,000 lump PSUM",1,"nr","MID",30000,25000,30000,40000,"Caldecotte REV15"],["5.10.6","Lightning protection","PSUM \u2014 Caldecotte: \u00a310,000",1,"nr","MID",10000,8000,10000,15000,"Caldecotte REV15"],["5.10.7","Fire alarm (landlord areas)","Caldecotte: \u00a320,000",1,"nr","MID",20000,15000,20000,28000,"Caldecotte REV15"]]},{"code":"5.11","name":"Communications & security","items":[["5.11.1","TV aerial / satellite per unit","Caldecotte: \u00a3200/nr",63,"nr","MID",200,150,200,280,"Caldecotte REV15"],["5.11.2","Intercom / door entry per unit","Caldecotte: \u00a3500/nr",63,"nr","MID",500,400,500,650,"Caldecotte REV15"],["5.11.3","CCTV system","PSUM \u2014 Caldecotte: \u00a37,000",1,"nr","MID",7000,5000,7000,10000,"Caldecotte REV15"],["5.11.4","Access control / fob entry","Per controlled door",0,"nr","MID",1500,1000,1500,2500,"Industry benchmark"],["5.11.5","Data cabling / landlord broadband & Wi-Fi","Communal areas + plant",0,"nr","MID",4000,2500,4000,8000,"Industry benchmark"]]},{"code":"5.12","name":"Testing & commissioning","items":[["5.12.1","Testing & commissioning of services","Caldecotte: \u00a320,000 PSUM",1,"nr","MID",20000,12000,20000,45000,"Market benchmark"]]},{"code":"5.13","name":"Cranes & hoists","items":[["5.13.1","Mobile crane days","Caldecotte: \u00a3950/day",35,"nr","MID",950,800,950,1200,"Caldecotte REV15"],["5.13.2","Lifting plan","Caldecotte: \u00a3850/nr",1,"nr","MID",850,500,850,1500,"Market benchmark"]]},{"code":"5.14","name":"Commissioning & handover","items":[["5.14.1","O&M manuals","Full electronic + hard copy set",1,"nr","MID",3000,2000,3000,5000,"Industry benchmark"],["5.14.2","As-built drawings (architect + M&E)","Record drawings",1,"nr","MID",5000,3000,5000,8000,"Industry benchmark"],["5.14.3","H&S file (CDM 2015)","Principal Designer deliverable",1,"nr","MID",2500,1500,2500,4000,"CDM 2015"],["5.14.4","Training & handover days","Client/FM team training",1,"nr","MID",2500,1500,2500,4000,"Industry benchmark"]]}]},{"id":"6","name":"External Works","subs":[{"code":"6.1","name":"Site preparation","items":[["6.1.1","Site clearance / skip allowance","PSUM \u2014 Caldecotte: \u00a340,000",1,"nr","MID",40000,30000,40000,55000,"Caldecotte REV15"]]},{"code":"6.2","name":"Roads, paths & surfacing","items":[["6.2.1","New paving","Caldecotte: \u00a3100/m\u00b2",70,"m\u00b2","MID",100,80,100,130,"Caldecotte REV15"],["6.2.2","Roads / asphalt","",0,"m\u00b2","MID",null,45,75,130,"Market benchmark"],["6.2.3","Channel drain","",0,"lm","MID",null,85,140,240,"Market benchmark"],["6.2.4","Car park resurfacing & line marking","",0,"m\u00b2","MID",38,28,38,55,"Industry benchmark"],["6.2.5","EV passive provision (ducting only)","Per bay \u2014 Part S futureproofing",0,"nr","MID",350,250,350,550,"Part S Bldg Regs"]]},{"code":"6.3","name":"Soft landscaping","items":[["6.3.1","Yard cleaning / reinstatement","Caldecotte: \u00a315,000 PSUM",1,"nr","MID",15000,8000,15000,35000,"Market benchmark"],["6.3.2","Seeding & turfing","",0,"m\u00b2","MID",null,8,15,28,"Market benchmark"],["6.3.3","Planting","",0,"nr","MID",null,35,85,180,"Market benchmark"],["6.3.4","External lighting (bollards / columns)","Per fitting incl. cabling",0,"nr","MID",850,550,850,1400,"Industry benchmark"]]},{"code":"6.4","name":"Fencing, railings & walls","items":[["6.4.1","Fencing (timber closeboard 1.8m)","Caldecotte 160 m\u00b2 @ \u00a3250/m\u00b2 \u2261 89 lm @ \u00a3450/lm",89,"lm","MID",450,360,450,580,"Caldecotte REV15"],["6.4.2","Pedestrian gate","",0,"nr","MID",null,400,900,2500,"Market benchmark"],["6.4.3","Vehicular gate","",0,"nr","MID",null,2500,6500,18000,"Market benchmark"],["6.4.4","Retaining walls","",0,"m\u00b2","MID",280,200,280,420,"Industry benchmark"]]},{"code":"6.5","name":"Bike storage","items":[["6.5.1","Bike store / shelter PSUM","Caldecotte: \u00a310,000",1,"nr","MID",10000,8000,10000,15000,"Caldecotte REV15"],["6.5.2","Bike racks PSUM","Caldecotte: \u00a310,000",1,"nr","MID",10000,5000,10000,22000,"Market benchmark"]]},{"code":"6.6","name":"Bin storage / street furniture","items":[["6.6.1","Bin store","Caldecotte: \u00a320,000 PSUM",1,"nr","MID",20000,15000,20000,28000,"Caldecotte REV15"]]},{"code":"6.7","name":"External drainage","items":[["6.7.1","Demolition of existing drainage","Caldecotte: \u00a330/lm",250,"lm","MID",30,24,30,40,"Caldecotte REV15"],["6.7.2","Reinstate internal slab","Caldecotte: \u00a3130/lm",250,"lm","MID",130,90,130,220,"Market benchmark"],["6.7.3","Excavating","Caldecotte: \u00a340/lm",310,"lm","MID",40,32,40,52,"Caldecotte REV15"],["6.7.4","Backfilling with 6F2","Caldecotte: \u00a330/lm",310,"lm","MID",30,22,30,50,"Market benchmark"],["6.7.5","Soil removal","Caldecotte: \u00a325/lm",310,"lm","MID",25,18,25,45,"Market benchmark"],["6.7.6","Pipework","Caldecotte: \u00a335/lm",310,"lm","MID",35,25,35,65,"Market benchmark"],["6.7.7","Pipe accessories","PSUM",1,"nr","MID",5000,2500,5000,12000,"Market benchmark"],["6.7.8","Inspection chamber type 1","Caldecotte: \u00a31,500/nr",16,"nr","MID",1500,1200,1500,1900,"Caldecotte REV15"],["6.7.9","Inspection chamber type 2","Caldecotte: \u00a32,000/nr",8,"nr","MID",2000,1600,2000,2600,"Caldecotte REV15"],["6.7.10","Connections PSUM","Caldecotte: \u00a310,000",1,"nr","MID",10000,5000,10000,25000,"Market benchmark"],["6.7.11","Paving reinstatement","Caldecotte: \u00a350/m\u00b2",150,"m\u00b2","MID",50,35,50,95,"Market benchmark"],["6.7.12","Attenuation tank","TBC \u2014 assume not required",0,"nr","MID",null,8000,18000,55000,"Market benchmark"],["6.7.13","Soakaways / SUDS features","Per nr \u2014 subject to perc test",0,"nr","MID",4500,2500,4500,9000,"Industry benchmark"]]},{"code":"6.8","name":"Utility connections","items":[["6.8.1","Water main connection (new)","Incl. meter + trenching",1,"nr","MID",8000,5000,8000,15000,"Thames Water quote avg"],["6.8.2","Gas main connection","If gas used \u2014 otherwise omit",0,"nr","MID",5000,3500,5000,10000,"Cadent / SGN"],["6.8.3","Electrical mains / DNO upgrade","Supply upgrade incl. meter",1,"nr","MID",15000,8000,15000,35000,"DNO quote avg"],["6.8.4","Telecoms / fibre connection","Openreach + FTTP",1,"nr","MID",3000,1500,3000,6000,"Openreach"],["6.8.5","Drainage connection to main sewer","S104 adoption possible",1,"nr","MID",8000,5000,8000,15000,"Thames Water"],["6.8.6","Section 38 / 278 highways works","If highway interface required",0,"nr","MID",15000,8000,15000,50000,"LA highways"]]},{"code":"6.9","name":"Landscape enhancements","items":[["6.9.1","Biodiversity Net Gain delivery","On-site habitat enhancement",1,"nr","MID",10000,5000,10000,25000,"DEFRA BNG"],["6.9.2","Street furniture (benches, bollards)","Site-wide",1,"nr","MID",5000,3000,5000,10000,"Industry benchmark"],["6.9.3","Signage & wayfinding (external)","Unit identification, site name",1,"nr","MID",3000,1500,3000,6000,"Industry benchmark"],["6.9.4","Tree planting (semi-mature)","Per nr planted",0,"nr","MID",500,250,500,1200,"BS 8545"]]}]},{"id":"7","name":"Main Contractor Preliminaries","subs":[{"code":"7.1","name":"Employer's requirements","items":[["7.1.1","Welfare facilities","Caldecotte: \u00a3950/month",13,"months","MID",950,800,950,1200,"Caldecotte REV15"],["7.1.2","Welfare cleaning","PSUM",1,"nr","MID",5000,3000,5000,9000,"Market benchmark"]]},{"code":"7.2","name":"Site requirements & management","items":[["7.2.1","Site establishment / setting out","Caldecotte: \u00a35,000",1,"nr","MID",5000,3000,5000,10000,"Market benchmark"],["7.2.2","Site security (K9)","Caldecotte: \u00a31,500/month",13,"months","MID",1500,1200,1500,1900,"Caldecotte REV15"],["7.2.3","Site fire safety","Caldecotte: \u00a32,300 lump",1,"nr","MID",2300,1400,2300,5000,"Market benchmark"],["7.2.4","Site H&S arrangements","Caldecotte: \u00a310,000",1,"nr","MID",10000,6000,10000,22000,"Market benchmark"],["7.2.5","Safety & environmental protection","Caldecotte: \u00a310,000",1,"nr","MID",10000,6000,10000,22000,"Market benchmark"],["7.2.6","Temporary hoarding","Caldecotte: \u00a330/lm",400,"lm","MID",30,22,30,55,"Market benchmark"],["7.2.7","Plant hire \u2014 digger","Caldecotte: \u00a31,500/week",5,"weeks","MID",1500,950,1500,2500,"Market benchmark"],["7.2.8","Plant hire \u2014 dumper","Caldecotte: \u00a31,200/week",5,"weeks","MID",1200,800,1200,2000,"Market benchmark"],["7.2.9","Plant hire \u2014 telehandler","Caldecotte: \u00a31,200/month",13,"months","MID",1200,1000,1200,1500,"Caldecotte REV15"],["7.2.10","Tool hire (podiums, tools)","Caldecotte: \u00a312,000 lump",1,"nr","MID",12000,7000,12000,25000,"Market benchmark"],["7.2.11","Lifting equipment","Caldecotte: \u00a35,000",1,"nr","MID",5000,3000,5000,12000,"Market benchmark"],["7.2.12","Temporary electrical supply","Caldecotte: \u00a35,000",1,"nr","MID",5000,3000,5000,12000,"Market benchmark"],["7.2.13","PPE allowance","Caldecotte: \u00a33,500",1,"nr","MID",3500,2000,3500,7500,"Market benchmark"],["7.2.14","PL / CAR construction all risk","PSUM",1,"nr","MID",20000,12000,20000,45000,"Market benchmark"],["7.2.15","Fire marshal","Caldecotte: \u00a32,875/month",6,"months","MID",2875,1800,2875,5000,"Market benchmark"],["7.2.16","Site manager (FT)","Caldecotte: \u00a37,000/month",13,"months","MID",7000,6000,7000,8500,"Caldecotte REV15"],["7.2.17","Site supervisor (FT)","Caldecotte: \u00a34,792/month",13,"months","MID",4792,4000,4792,5500,"Caldecotte REV15"],["7.2.18","Site labourers","Caldecotte: 2 nr \u00d7 13 months @ \u00a32,875 each",26,"months","MID",2875,2500,2875,3200,"Caldecotte REV15"],["7.2.19","CPCS plant operators","Caldecotte: \u00a33,641/month",6,"months","MID",3641,3200,3641,4200,"Caldecotte REV15"],["7.2.20","Banksman","Caldecotte: \u00a33,358/month",13,"months","MID",3358,2800,3358,3800,"Caldecotte REV15"],["7.2.21","Project manager","Caldecotte: \u00a37,000/month",4,"months","MID",7000,6000,7000,8500,"Caldecotte REV15"],["7.2.22","Project engineer","Caldecotte: \u00a310,560/month",3,"months","MID",10560,9000,10560,12000,"Caldecotte REV15"],["7.2.23","Setting out engineer","Caldecotte: \u00a37,920/month",3.5,"months","MID",7920,7000,7920,9000,"Caldecotte REV15"],["7.2.24","Slinger / signaller","Caldecotte: 2 months @ \u00a35,280",2,"months","MID",5280,4500,5280,6200,"Caldecotte REV15"],["7.2.24b","Chain man","Caldecotte: 2 months @ \u00a37,920",2,"months","MID",7920,6800,7920,9200,"Caldecotte REV15"],["7.2.25","Induction & training","Caldecotte: \u00a34,800",1,"nr","MID",4800,2500,4800,10000,"Market benchmark"],["7.2.26","Administration","Caldecotte: \u00a34,800",1,"nr","MID",4800,2500,4800,10000,"Market benchmark"],["7.2.27","Skip hire / monthly rubbish removal","Ongoing construction waste",13,"months","MID",950,750,950,1400,"Industry benchmark"],["7.2.28","RORO waste bin exchange (per swap)","Large roll-on/off containers",8,"nr","MID",450,350,450,650,"Industry benchmark"],["7.2.29","Weekly scaffold inspection","Part of scaffold management",52,"weeks","MID",250,200,250,350,"NASC TG20"],["7.2.30","Temporary works engineering","Category 2/3 design checks",1,"nr","MID",4000,2500,4000,7500,"BS 5975"],["7.2.31","Temporary water supply","Standpipes + metered",1,"nr","MID",3500,2000,3500,6000,"Industry benchmark"],["7.2.32","Site cleaning / jet washing during works","PSUM",1,"nr","MID",2500,1500,2500,5000,"Industry benchmark"],["7.2.33","Construction CCTV (temp)","Security during build",13,"months","MID",500,350,500,800,"Industry benchmark"],["7.2.34","Temporary heating & drying out","Dehumidifiers / space heaters",0,"months","MID",1800,1200,1800,3000,"Industry benchmark"],["7.2.35","Road sweeping / wheel wash","",0,"months","MID",900,600,900,1500,"Industry benchmark"],["7.2.36","Pest control during works","",0,"months","MID",150,100,150,250,"Industry benchmark"],["7.2.37","Progress photography / drone survey","Monthly record",0,"months","MID",350,200,350,600,"Industry benchmark"],["7.2.38","Sample panels & mock-ups","Brick slip / render approvals",0,"nr","MID",1500,800,1500,3500,"Industry benchmark"],["7.2.39","Scaffold alarm system","",0,"months","MID",450,300,450,700,"Industry benchmark"],["7.2.40","Traffic management / parking suspensions","",0,"nr","MID",2500,1200,2500,6000,"LA highways"]]}]},{"id":"8","name":"Main Contractor OH&P","subs":[{"code":"8.1","name":"Overheads & profit","items":[["8.1.1","OH&P (enter % or lump sum)","Caldecotte: \u00a3200,000 PSUM",1,"nr","MID",200000,120000,200000,500000,"Market benchmark"]]}]},{"id":"9","name":"Professional Fees & Surveys","subs":[{"code":"9.1","name":"Professional / consultant fees","items":[["9.1.1","Architect","TBC",1,"nr","MID",null,15000,45000,150000,"Market benchmark"],["9.1.2","Structural engineers","TBC",1,"nr","MID",null,8000,22000,65000,"Market benchmark"],["9.1.3","Quantity surveyor","TBC",1,"nr","MID",null,8000,22000,65000,"Market benchmark"],["9.1.4","M&E consultant","TBC",1,"nr","MID",null,8000,22000,65000,"Market benchmark"],["9.1.5","H&S advisor (CDM)","TBC",1,"nr","MID",null,2500,6500,18000,"Market benchmark"],["9.1.6","Party wall surveyor","TBC",0,"nr","MID",null,1500,3500,10000,"Market benchmark"],["9.1.7","Building control","TBC",0,"nr","MID",null,2000,8000,25000,"Market benchmark"],["9.1.8","Fire consultancy","TBC",1,"nr","MID",null,3500,9500,28000,"Market benchmark"],["9.1.9","Planning consultant","Application & appeal support",1,"nr","MID",5000,3000,5000,15000,"RTPI guidance"],["9.1.10","BIM coordinator","ISO 19650 coord",1,"nr","MID",4000,2500,4000,8000,"Industry benchmark"],["9.1.11","Ecological consultant","Mitigation & monitoring",1,"nr","MID",2500,1500,2500,5000,"CIEEM"],["9.1.12","Acoustic consultant","Part E + planning noise",1,"nr","MID",3000,2000,3000,5500,"Industry benchmark"],["9.1.13","Archaeologist (watching brief)","If required by condition",0,"nr","MID",3000,1500,3000,8000,"CIfA"],["9.1.14","Building warranty (NHBC / LABC / Premier)","Per unit \u2014 residential",63,"nr","MID",1200,800,1200,1800,"NHBC schedule"],["9.1.15","Legal fees (construction contract)","JCT / NEC drafting",1,"nr","MID",5000,3000,5000,12000,"Industry benchmark"],["9.1.16","Professional insurance (PI reserve)","Owner reserve",1,"nr","MID",3000,2000,3000,6000,"Industry benchmark"],["9.1.17","Topographical & measured survey","Post-strip re-measure",1,"nr","MID",3000,2000,3000,5500,"RICS"],["9.1.18","Performance bond","Typ. 10% bond @ ~1\u20131.5% premium",0,"nr","MID",15000,8000,15000,30000,"Industry benchmark"],["9.1.19","Collateral warranties (legal)","Per warranty executed",0,"nr","MID",750,500,750,1200,"Industry benchmark"],["9.1.20","Building Safety Act / BSR gateway fees","If HRB (18m+ / 7 storeys)",0,"nr","MID",10000,5000,10000,25000,"BSR fee schedule"],["9.1.21","Principal Designer fee (BR + CDM)","Building Regs PD duty",0,"nr","MID",6000,3500,6000,12000,"CDM 2015 / BSA 2022"]]}]},{"id":"10","name":"Risk & Contingency","subs":[{"code":"10.1","name":"Design development risk","items":[["10.1.1","Contingency allowance","Caldecotte: \u00a3100,000 PSUM; typical 5\u201310% of build cost",1,"nr","MID",100000,50000,100000,350000,"Market benchmark"]]},{"code":"10.2","name":"Design development allowance","items":[["10.2.1","Design development allowance","Typical 3\u20135% of Net Build",1,"nr","MID",50000,30000,50000,100000,"RICS NRM"]]},{"code":"10.3","name":"Construction risk reserve","items":[["10.3.1","Construction risk reserve","Weather, found risk, etc",1,"nr","MID",50000,25000,50000,100000,"Industry benchmark"]]}]}];
+
+const fmt = n => '£' + Math.round(n).toLocaleString('en-GB');
+const fmtK = n => Math.abs(n)>=1e6 ? '£'+(n/1e6).toFixed(2)+'m' : Math.abs(n)>=1e3 ? '£'+Math.round(n/1e3)+'k' : fmt(n);
+const F = ['code','desc','note','qty','unit','bench','manual','low','mid','high','src'];
+const it = a => Object.fromEntries(F.map((k,i)=>[k,a[i]]));
+
+// baseline metrics the template quantities were measured against
+const BASE = {gia:2910, units:63, months:13};
+const DRVS = ['F','G','U','T'];
+const UNITS = ['nr','m²','lm','m³','t','months','weeks'];
+const UNIT_LEGEND = {nr:'number / count', 'm²':'square metre (area)', lm:'linear metre (length)', 'm³':'cubic metre (volume)', t:'tonne', months:'programme months', weeks:'programme weeks'};
+const DRV_LAB = {F:'fix', G:'/m²', U:'/unit', T:'/mo'};
+const DRV_TIP = {F:'Fixed — does not scale', G:'Scales with GIA (m²)', U:'Scales with number of units', T:'Scales with programme months'};
+
+const ITEMS = {};
+DATA.forEach(s=>s.subs.forEach(sub=>sub.items.forEach(a=>{const o=it(a);o.secId=s.id;o.subId=sub.code;ITEMS[o.code]=o;})));
+// hide historical Caldecotte price references unless the Caldecotte template is active
+function noteFor(o){
+  const n=o.note||'';
+  if(S.meta.tpl==='caldecotte') return n;
+  const kept=n.split(';').map(x=>x.trim())
+    .filter(x=>x&&!x.includes('£')&&!/caldecotte/i.test(x)).join('; ');
+  const b=bands(o);
+  const guide=(b.low!=null&&b.high!=null)?'Guide: '+fmt(b.low)+'–'+fmt(b.high)+' per '+o.unit+' (typ. '+fmt(b.mid||0)+')':'';
+  return [kept,guide].filter(Boolean).join(' · ');
+}
+
+function drvForUnit(u,prev){
+  if(['m\u00b2','m\u00b3','lm','t'].includes(u)) return 'G';
+  if(['months','weeks'].includes(u)) return 'T';
+  return prev==='U'?'U':'F';   // nr keeps per-unit scaling if it had it
+}
+function autoDrv(o){
+  const u=(o.unit||'').toLowerCase();
+  if(['m²','m2','m³','m3','lm','m','t'].includes(u)) return 'G';
+  if(['months','month','weeks','week','wk'].includes(u)) return 'T';
+  if(u==='nr'){
+    const n=(o.note||'').toLowerCase()+' '+(o.src||'').toLowerCase();
+    if(/\/unit|per unit|\/flat|per flat|per dwelling|x £|units x/.test(n)) return 'U';
+    if((+o.qty||0)>=10) return 'U';
+  }
+  return 'F';
+}
+
+// ---------- state ----------
+const defaultState = (mode='blank') => {
+  const pre = mode==='caldecotte';
+  const lines = {};
+  DATA.forEach(s=>s.subs.forEach(sub=>sub.items.forEach(a=>{
+    const o = it(a);
+    lines[o.code] = {baseQty:pre?(+o.qty||0):0, drv:autoDrv(o), unit:o.unit,
+      bench:o.bench==='MANUAL'?'X':({LOW:'L',MID:'M',HIGH:'H'}[o.bench]||'M'),
+      manual:o.manual==null?null:+o.manual, on:pre?(+o.qty||0)>0:false};
+  })));
+  return {meta:{name:'',client:'',ref:'',tpl:mode,gia:pre?2910:0,units:pre?63:0,months:pre?13:0,vat:20,infl:0,loc:1,rateCard:'Caldecotte REV15',pkgMap:{},pkgLead:{}}, lines, custom:[], customSubs:[], customSecs:[], openSecs:{}};
+};
+let S = defaultState();
+
+function ratio(drv){
+  if(drv==='G') return (+S.meta.gia>0) ? (+S.meta.gia)/BASE.gia : 1;
+  if(drv==='U') return (+S.meta.units>0) ? (+S.meta.units)/BASE.units : 1;
+  if(drv==='T') return (+S.meta.months>0) ? (+S.meta.months)/BASE.months : 1;
+  return 1;
+}
+const effQty = st => (+st.baseQty||0) * ratio(st.drv);
+const dispQty = v => v===0?'':(Math.abs(v-Math.round(v))<0.05?String(Math.round(v)):(+v.toFixed(1)).toString());
+
+// ---------- rate cards ----------
+const RC_DEFAULT='Caldecotte REV15';
+let RC={active:RC_DEFAULT,cards:{}};   // cards[name] = {code:{l,m,h}} sparse overrides on DATA
+function bands(o){
+  const ov=(RC.cards[RC.active]||{})[o.code];
+  return ov?{low:+ov.l||0,mid:+ov.m||0,high:+ov.h||0}:{low:o.low,mid:o.mid,high:o.high};
+}
+let rcTimer=null;
+function persistRC(){ if(!hasStore)return; clearTimeout(rcTimer); rcTimer=setTimeout(async()=>{
+  try{await store.set('estimate:ratecards',JSON.stringify(RC.cards));}catch(e){}
+},600); }
+
+function rateMult(){ return (1+(+S.meta.infl||0)/100)*((+S.meta.loc||1)||1); }
+function rate(o, st){
+  const m = rateMult(), b = bands(o);
+  if (st.bench==='X') return st.manual!=null?st.manual:(b.mid||0)*m;
+  const r = st.bench==='L'?b.low:st.bench==='H'?b.high:b.mid;
+  return (r||0)*m;
+}
+function lineCalc(code){
+  const o=ITEMS[code], st=S.lines[code], m=rateMult(), b=bands(o);
+  const r=rate(o,st), q=st.on?effQty(st):0;
+  let lo,hi;
+  if(st.bench==='X'){ lo=hi=r; } else { lo=(b.low||0)*m; hi=(b.high||0)*m; }
+  return {rate:r, qty:effQty(st), tot:q*r, lo:q*lo, hi:q*hi};
+}
+function totals(){
+  let t=0,lo=0,hi=0; const sec={};
+  for(const code in S.lines){
+    const c=lineCalc(code); t+=c.tot; lo+=c.lo; hi+=c.hi;
+    const sid=ITEMS[code].secId; sec[sid]=(sec[sid]||0)+c.tot;
+  }
+  S.custom.forEach(c=>{
+    const v=c.on?(+c.qty||0)*(+c.rate||0):0;
+    t+=v; lo+=v; hi+=v; sec[c.secId]=(sec[c.secId]||0)+v;
+  });
+  return {t,lo,hi,sec};
+}
+
+const esc2=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+// ---------- custom structure helpers ----------
+function allSections(){
+  return DATA.concat((S.customSecs||[]).map(cs=>({id:cs.id,name:cs.name,subs:[],custom:true})));
+}
+function nextSecId(){let n=11;while(DATA.some(s=>s.id===String(n))||(S.customSecs||[]).some(c=>c.id===String(n)))n++;return String(n);}
+function csubCode(cs){
+  const sibs=(S.customSubs||[]).filter(x=>x.secId===cs.secId);
+  return cs.secId+'.'+(maxDataSub(cs.secId)+sibs.indexOf(cs)+1);
+}
+function customLinesFor(secId,subKey){ // subKey: DATA sub code, custom sub id, or null (unassigned)
+  return (S.custom||[]).filter(c=>c.secId===secId&&((subKey==null&&(c.subId==null||c.subId===''))||c.subId===subKey));
+}
+function maxDataSub(secId){
+  const ds=DATA.find(x=>x.id===secId);
+  return ds?ds.subs.reduce((m,sb)=>Math.max(m,+String(sb.code).split('.')[1]||0),0):0;
+}
+function cItemCode(c){
+  const sibs=(S.custom||[]).filter(x=>x.secId===c.secId&&(x.subId||null)===(c.subId||null));
+  const idx=sibs.indexOf(c)+1;
+  if(c.subId&&String(c.subId).includes('.')){           // pinned to a standard sub-category
+    const ds=DATA.find(x=>x.id===c.secId);
+    const sub=ds&&ds.subs.find(sb=>sb.code===c.subId);
+    const base=sub?sub.items.reduce((m,a)=>Math.max(m,parseInt(String(a[0]).split('.')[2])||0),0):0;
+    return c.subId+'.'+(base+idx);
+  }
+  if(c.subId){                                          // pinned to a custom sub-category
+    const cs=(S.customSubs||[]).find(x=>x.id===c.subId);
+    if(cs)return csubCode(cs)+'.'+idx;
+  }
+  const next=maxDataSub(c.secId)+(S.customSubs||[]).filter(x=>x.secId===c.secId).length+1;
+  return c.secId+'.'+next+'.'+idx;                      // uncategorised block
+}
+function newCustomLine(secId,subId){
+  return {id:'c'+Date.now()+Math.floor(Math.random()*999), secId, subId:subId||null, desc:'', qty:1, unit:'nr', rate:0, on:true};
+}
+
+// ---------- build DOM ----------
+const main=document.getElementById('main');
+function build(){
+  main.innerHTML='';
+  allSections().forEach(s=>{
+    const sec=document.createElement('section'); sec.className='sec'; sec.dataset.sec=s.id;
+    if(S.openSecs[s.id]!==false) sec.classList.add('open');
+    const acts=s.custom?`<span class="sec-act"><button class="sec-ren" data-rensec="${s.id}" title="Rename category">✎</button><button class="sec-del" data-delsec="${s.id}" title="Delete category">✕</button></span>`:'';
+    sec.innerHTML=`<div class="sec-h" role="button" tabindex="0">
+      <span class="sec-no">${s.id}</span><span class="sec-name">${esc2(s.name)}</span>${acts}
+      <span class="sec-meta" data-meta></span><span class="sec-tot" data-tot>£0</span><span class="sec-car">▶</span>
+    </div><div class="sec-share"><i data-share></i></div><div class="sec-body"></div>`;
+    const body=sec.querySelector('.sec-body');
+    s.subs.forEach(sub=>{
+      const h=document.createElement('div'); h.className='sub-h'; h.innerHTML=`<b>${sub.code}</b>${sub.name}<button class="sub-add" data-addsec="${s.id}" data-addsub="${sub.code}" title="Add item to ${sub.code}">+ item</button>`;
+      h.dataset.sub=sub.code; body.appendChild(h);
+      sub.items.forEach(a=>{
+        const o=it(a), st=S.lines[o.code];
+        const row=document.createElement('div'); row.className='li'; row.dataset.code=o.code;
+        row.innerHTML=`
+          <button class="sw" role="switch" aria-label="Include ${o.code}"></button>
+          <span class="l-code">${o.code}</span>
+          <span class="l-desc">${o.desc}${noteFor(o)?`<span class="l-note">${noteFor(o)}</span>`:''}</span>
+          <span class="l-ctl">
+            <input class="l-qty" type="number" inputmode="decimal" step="any" min="0" value="${dispQty(effQty(st))}" aria-label="Quantity">
+            <span class="l-unit">${unitSelect(st.unit||o.unit,'l-unit-sel')}</span>
+            <span class="pk">
+              <button class="pL" title="Low ${fmt(o.low||0)}">L</button>
+              <button class="pM" title="Mid ${fmt(o.mid||0)}">M</button>
+              <button class="pH" title="High ${fmt(o.high||0)}">H</button>
+              <button class="pX" title="Manual rate">£</button>
+            </span>
+            <span class="l-rate" data-rate></span>
+            <input class="l-man" type="number" inputmode="decimal" step="any" min="0" value="${st.manual??''}" aria-label="Manual rate" placeholder="rate">
+          </span>
+          <span class="l-tot" data-tot></span>`;
+        body.appendChild(row);
+        paintRow(row);
+      });
+      // custom lines pinned to this sub-category
+      customLinesFor(s.id,sub.code).forEach(c=>body.appendChild(customRow(c)));
+    });
+    // custom sub-categories of this section
+    (S.customSubs||[]).filter(cs=>cs.secId===s.id).forEach(cs=>{
+      const h=document.createElement('div'); h.className='sub-h csub'; h.dataset.csub=cs.id;
+      h.innerHTML=`<b>${csubCode(cs)}</b><input class="csub-name" value="${esc2(cs.name)}" placeholder="Sub-category name"><button class="sub-add" data-addsec="${s.id}" data-addsub="${cs.id}" title="Add item">+ item</button><button class="del-x" data-delcsub="${cs.id}" title="Delete sub-category">✕</button>`;
+      body.appendChild(h);
+      customLinesFor(s.id,cs.id).forEach(c=>body.appendChild(customRow(c)));
+    });
+    // unassigned custom lines (legacy)
+    customLinesFor(s.id,null).forEach(c=>body.appendChild(customRow(c)));
+    // section controls
+    const ctl=document.createElement('div'); ctl.className='sec-ctl';
+    ctl.innerHTML=`<button class="add-line" data-add="${s.id}">+ Item</button><button class="add-line" data-addcsub="${s.id}">+ Sub-category</button>`;
+    body.appendChild(ctl);
+    main.appendChild(sec);
+  });
+  const addSec=document.createElement('button'); addSec.className='add-cat'; addSec.id='addSecBtn';
+  addSec.textContent='+ Add category';
+  main.appendChild(addSec);
+  const sum=document.createElement('div'); sum.className='sum'; sum.id='summary';
+  sum.innerHTML='<h2>Cost breakdown</h2><div id="sumRows"></div>'+
+    `<div class="margins" style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px">
+      <h2 style="margin-bottom:8px">Margins helper · % of net building works (0–6)</h2>
+      <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:center;font-size:.85rem">
+        <span>OH&P <input id="ohpPct" type="number" inputmode="decimal" step="any" min="0" style="width:62px;text-align:right" placeholder="%"> % = <b id="ohpVal" style="color:var(--amber)">—</b>
+          <button class="btn" id="ohpApply" style="padding:2px 10px;font-size:.72rem">Apply to 8.1.1</button></span>
+        <span>Contingency <input id="contPct" type="number" inputmode="decimal" step="any" min="0" style="width:62px;text-align:right" placeholder="%"> % = <b id="contVal" style="color:var(--amber)">—</b>
+          <button class="btn" id="contApply" style="padding:2px 10px;font-size:.72rem">Apply to 10.1.1</button></span>
+      </div>
+      <div style="font-size:.72rem;color:var(--faint);margin-top:6px">Apply writes the computed value as a manual (£) rate on that line. Typical: OH&P 8–15%, contingency 5–10% at this design stage.</div>
+    </div>`;
+  main.appendChild(sum);
+  wireMargins();
+  const pk=document.createElement('div'); pk.className='sum'; pk.id='packages';
+  pk.innerHTML=`<h2 style="display:flex;align-items:center;gap:10px">Subcontractor packages
+    <button class="btn" id="pkgCsv" style="margin-left:auto;padding:2px 10px;font-size:.72rem">Procurement CSV</button></h2>
+    <div id="pkgBody"></div>`;
+  main.appendChild(pk);
+  wirePackages();
+}
+
+function unitSelect(cur,cls='c-unit'){
+  const opts=UNITS.includes(cur)?UNITS:[cur,...UNITS];
+  return `<select class="${cls}" aria-label="Unit" style="width:66px;padding:3px 4px;font-size:.72rem">${opts.map(u=>`<option value="${u}"${u===cur?' selected':''}>${u}</option>`).join('')}</select>`;
+}
+function customRow(c){
+  const row=document.createElement('div'); row.className='li custom'; row.dataset.cid=c.id;
+  row.innerHTML=`
+    <button class="sw ${c.on?'on':''}" role="switch" aria-label="Include custom line"></button>
+    <span class="l-code">${cItemCode(c)}</span>
+    <span class="l-desc"><input class="c-desc" value="${esc2(c.desc)}" placeholder="Item description"></span>
+    <span class="l-ctl">
+      <input class="l-qty c-qty" type="number" inputmode="decimal" step="any" min="0" value="${c.qty||''}" aria-label="Quantity">
+      <span class="l-unit">${unitSelect(c.unit||'nr')}</span>
+      <span class="c-man-tag"><span>manual £</span><button class="del-x" title="Delete line">✕</button></span>
+      <input class="l-man c-rate" style="display:block" type="number" inputmode="decimal" step="any" min="0" value="${c.rate||''}" placeholder="£" aria-label="Rate">
+    </span>
+    <span class="l-tot" data-tot>${fmt(c.on?(+c.qty||0)*(+c.rate||0):0)}</span>`;
+  row.classList.toggle('off',!c.on);
+  return row;
+}
+
+function paintRow(row){
+  const code=row.dataset.code, st=S.lines[code], c=lineCalc(code);
+  const b=bands(ITEMS[code]);
+  const pkEl=row.querySelector('.pk');
+  if(pkEl){pkEl.querySelector('.pL').title='Low '+fmt(b.low||0);pkEl.querySelector('.pM').title='Mid '+fmt(b.mid||0);pkEl.querySelector('.pH').title='High '+fmt(b.high||0);}
+  row.classList.toggle('off',!st.on);
+  row.classList.toggle('manual',st.bench==='X');
+  row.querySelector('.sw').classList.toggle('on',st.on);
+  row.querySelector('.sw').setAttribute('aria-checked',st.on);
+  ['L','M','H','X'].forEach(b=>row.querySelector('.p'+b).classList.toggle('on',st.bench===b));
+  row.querySelector('[data-rate]').textContent='@ '+fmt(c.rate);
+  row.querySelector('[data-tot]').textContent=fmt(c.tot);
+  const qi=row.querySelector('.l-qty');
+  if(document.activeElement!==qi) qi.value=dispQty(c.qty);
+}
+function paintCustom(row){
+  const c=S.custom.find(x=>x.id===row.dataset.cid); if(!c)return;
+  row.classList.toggle('off',!c.on);
+  row.querySelector('.sw').classList.toggle('on',c.on);
+  row.querySelector('[data-tot]').textContent=fmt(c.on?(+c.qty||0)*(+c.rate||0):0);
+}
+
+function paintAll(){
+  const {t,lo,hi,sec}=totals();
+  document.getElementById('gTotal').textContent=fmt(t);
+  const vat=(+S.meta.vat||0)/100, gia=+S.meta.gia||0, units=+S.meta.units||0;
+  document.getElementById('chips').innerHTML=
+    `<span class="chip">inc VAT<b>${fmt(t*(1+vat))}</b></span>`+
+    `<span class="chip">per m²<b>${gia?fmt(t/gia):'—'}</b></span>`+
+    `<span class="chip">per unit<b>${units?fmt(t/units):'—'}</b></span>`;
+  const span=hi-lo, pos=span>0?Math.min(1,Math.max(0,(t-lo)/span)):0.5;
+  const m=document.getElementById('marker');
+  m.style.left='calc('+(pos*100).toFixed(2)+'% - 1px)'; m.dataset.v=fmtK(t);
+  document.getElementById('bLow').textContent=fmtK(lo);
+  document.getElementById('bHigh').textContent=fmtK(hi);
+  document.getElementById('bPos').textContent=span>0?Math.round(pos*100)+'% of range':'';
+  document.querySelectorAll('.sec').forEach(el=>{
+    const id=el.dataset.sec, v=sec[id]||0;
+    el.querySelector('[data-tot]').textContent=fmtK(v);
+    el.querySelector('[data-share]').style.width=t>0?(v/t*100).toFixed(1)+'%':'0%';
+    const rows=[...el.querySelectorAll('.li')];
+    const onN=rows.filter(r=>r.dataset.code?S.lines[r.dataset.code].on:(S.custom.find(c=>c.id===r.dataset.cid)||{}).on).length;
+    el.querySelector('[data-meta]').textContent=onN+' / '+rows.length+' items';
+  });
+  const max=Math.max(...allSections().map(s=>sec[s.id]||0),1);
+  let html=allSections().map(s=>`<div class="sum-row"><span class="nm">${s.id} · ${s.name}</span>
+    <span class="bar-bg"><i style="width:${((sec[s.id]||0)/max*100).toFixed(1)}%"></i></span>
+    <span class="pm2" style="min-width:78px;text-align:right;font-size:.76rem;color:var(--faint)">${gia?fmt((sec[s.id]||0)/gia)+'/m²':''}</span>
+    <span class="v">${fmt(sec[s.id]||0)}</span></div>`).join('');
+  const net=['0','1','2','3','4','5','6'].reduce((a,k)=>a+(sec[k]||0),0);
+  html+=`<div class="sum-row big"><span class="nm">Net building works (0–6)</span><span class="pm2" style="min-width:78px;text-align:right;font-size:.76rem;color:var(--faint)">${gia?fmt(net/gia)+'/m²':''}</span><span class="v">${fmt(net)}</span></div>
+    <div class="sum-row big"><span class="nm">Total project cost ex VAT</span><span class="pm2" style="min-width:78px;text-align:right;font-size:.76rem;color:var(--faint)">${gia?fmt(t/gia)+'/m²':''}</span><span class="v">${fmt(t)}</span></div>
+    <div class="sum-row big"><span class="nm">Total inc VAT ${S.meta.vat}%</span><span class="pm2" style="min-width:78px"></span><span class="v">${fmt(t*(1+vat))}</span></div>`;
+  const mult=rateMult();
+  if(Math.abs(mult-1)>0.0001) html+=`<div style="font-size:.72rem;color:var(--faint);margin-top:6px">Benchmark rates adjusted: location factor ${(+S.meta.loc||1)} × inflation ${(+S.meta.infl||0)}% = ×${mult.toFixed(4)} (manual £ rates unadjusted) · Rate card: ${RC.active}</div>`;
+  document.getElementById('sumRows').innerHTML=html;
+  paintMargins(net);
+  paintPackages();
+  scheduleAutosave();
+}
+function repaintQtys(){
+  document.querySelectorAll('.li[data-code]').forEach(paintRow);
+}
+
+// ---------- settings ----------
+const SETS_TXT=[['client','Client'],['ref','Job ref']];
+const SETS_NUM=[['gia','GIA m²',1],['units','Units',1],['months','Programme mo',1],['vat','VAT %',0],['infl','Inflation %',0],['loc','Location factor',0]];
+function buildSettings(){
+  document.getElementById('settings').innerHTML=
+    SETS_TXT.map(([k,l])=>`<div class="set wide"><label for="set-${k}">${l}</label><input id="set-${k}" data-set="${k}" data-txt="1" value="${(S.meta[k]||'').replace(/"/g,'&quot;')}" placeholder="—"></div>`).join('')+
+    SETS_NUM.map(([k,l,d])=>`<div class="set${d?' drives':''}"><label for="set-${k}">${l}</label><input id="set-${k}" data-set="${k}" type="number" inputmode="decimal" step="any" value="${d&&!S.meta[k]?'':S.meta[k]}" placeholder="—"></div>`).join('')+
+    `<div class="set-hint">Change <i>GIA</i>, <i>Units</i> or <i>Programme</i> and quantities rescale automatically by unit: <i>m² / m³ / lm / t</i> follow GIA · <i>months / weeks</i> follow programme · per-dwelling <i>nr</i> lines follow unit count.
+    &nbsp;·&nbsp; Rate card: <select id="rcSel" style="padding:2px 6px;font-size:.72rem"></select>
+    <button class="btn" id="rcDup" style="padding:1px 8px;font-size:.7rem">Duplicate</button>
+    <button class="btn" id="rcEdit" style="padding:1px 8px;font-size:.7rem">Edit rates</button>
+    &nbsp;·&nbsp; VAT quick-set: <button class="btn" data-vatq="0" style="padding:1px 8px;font-size:.7rem">0% new build</button> <button class="btn" data-vatq="5" style="padding:1px 8px;font-size:.7rem">5% conversion</button> <button class="btn" data-vatq="20" style="padding:1px 8px;font-size:.7rem">20% standard</button></div>`;
+}
+document.getElementById('settings').addEventListener('click',e=>{
+  const v=e.target.dataset.vatq; if(v==null)return;
+  S.meta.vat=+v; const inp=document.getElementById('set-vat'); if(inp)inp.value=v;
+  paintAll(); toast('VAT set to '+v+'%');
+});
+function rcRefreshSel(){
+  const sel=document.getElementById('rcSel'); if(!sel)return;
+  const names=[RC_DEFAULT,...Object.keys(RC.cards).filter(n=>n!==RC_DEFAULT)];
+  sel.innerHTML=names.map(n=>`<option${n===RC.active?' selected':''}>${n}</option>`).join('');
+}
+document.getElementById('settings').addEventListener('change',e=>{
+  if(e.target.id!=='rcSel')return;
+  RC.active=e.target.value; S.meta.rateCard=RC.active;
+  repaintQtys(); paintAll(); toast('Rate card: '+RC.active);
+});
+document.getElementById('settings').addEventListener('click',e=>{
+  if(e.target.id==='rcDup'){
+    const name=prompt('Name for the new rate card (copy of “'+RC.active+'”):','');
+    if(!name)return;
+    if(name===RC_DEFAULT||RC.cards[name]){toast('Name already in use');return;}
+    RC.cards[name]=JSON.parse(JSON.stringify(RC.cards[RC.active]||{}));
+    RC.active=name; S.meta.rateCard=name;
+    persistRC(); rcRefreshSel(); paintAll(); toast('Card “'+name+'” created');
+  }
+  if(e.target.id==='rcEdit'){ openRateEditor(); }
+});
+function openRateEditor(){
+  const ro=RC.active===RC_DEFAULT;
+  document.getElementById('rcEdTitle').textContent='Rate card — '+RC.active+(ro?' (read-only — duplicate to edit)':'');
+  const body=document.getElementById('rcEdBody');
+  body.innerHTML=Object.values(ITEMS).map(o=>{
+    const b=bands(o);
+    return `<div class="rc-row" data-code="${o.code}" data-q="${(o.code+' '+o.desc).toLowerCase().replace(/"/g,'')}" style="display:grid;grid-template-columns:56px 1fr 70px 70px 70px;gap:6px;align-items:center;padding:3px 0;border-top:1px solid var(--line);font-size:.78rem">
+      <span style="color:var(--faint)">${o.code}</span><span>${o.desc}</span>
+      <input data-band="l" type="number" step="any" value="${b.low??''}" ${ro?'disabled':''} style="text-align:right;padding:2px 4px;font-size:.74rem">
+      <input data-band="m" type="number" step="any" value="${b.mid??''}" ${ro?'disabled':''} style="text-align:right;padding:2px 4px;font-size:.74rem">
+      <input data-band="h" type="number" step="any" value="${b.high??''}" ${ro?'disabled':''} style="text-align:right;padding:2px 4px;font-size:.74rem">
+    </div>`;}).join('');
+  show('dlgRates');
+}
+document.getElementById('rcEdFilter').addEventListener('input',e=>{
+  const q=e.target.value.trim().toLowerCase();
+  document.querySelectorAll('#rcEdBody .rc-row').forEach(r=>{r.style.display=!q||r.dataset.q.includes(q)?'':'none';});
+});
+document.getElementById('rcEdBody').addEventListener('input',e=>{
+  if(!e.target.dataset.band||RC.active===RC_DEFAULT)return;
+  const row=e.target.closest('.rc-row'), code=row.dataset.code;
+  const get=b=>+row.querySelector('[data-band="'+b+'"]').value||0;
+  RC.cards[RC.active]=RC.cards[RC.active]||{};
+  RC.cards[RC.active][code]={l:get('l'),m:get('m'),h:get('h')};
+  persistRC(); repaintQtys(); paintAll();
+});
+document.getElementById('settings').addEventListener('input',e=>{
+  const k=e.target.dataset.set; if(!k)return;
+  if(e.target.dataset.txt){S.meta[k]=e.target.value;scheduleAutosave();return;}
+  S.meta[k]=+e.target.value||0;
+  if(k==='gia'||k==='units'||k==='months'||k==='infl'||k==='loc') repaintQtys();
+  paintAll();
+});
+document.getElementById('pname').addEventListener('input',e=>{S.meta.name=e.target.value;scheduleAutosave();});
+
+// ---------- row events ----------
+function rebuildKeepScroll(focusSel){
+  const y=window.scrollY;
+  build(); paintAll(); applyFilter();
+  window.scrollTo(0,y);
+  if(focusSel){const el=document.querySelector(focusSel); if(el){el.focus(); if(el.select)el.select();}}
+}
+main.addEventListener('click',e=>{
+  // structural buttons first
+  const sadd=e.target.closest('.sub-add');
+  if(sadd){
+    const c=newCustomLine(sadd.dataset.addsec,sadd.dataset.addsub);
+    S.custom.push(c);
+    const row=customRow(c);
+    // insert after the last row belonging to this sub block
+    let cur=sadd.closest('.sub-h'), anchor=cur.nextSibling;
+    while(anchor&&anchor.classList&&anchor.classList.contains('li'))anchor=anchor.nextSibling;
+    cur.parentNode.insertBefore(row,anchor);
+    row.querySelector('.c-desc').focus();
+    paintAll(); return;
+  }
+  const dcs=e.target.closest('[data-delcsub]');
+  if(dcs){
+    const id=dcs.dataset.delcsub, cs=(S.customSubs||[]).find(x=>x.id===id);
+    const n=(S.custom||[]).filter(c=>c.subId===id).length;
+    if(!confirm('Delete sub-category “'+(cs?cs.name:'')+'”'+(n?' and its '+n+' item(s)':'')+'?'))return;
+    S.customSubs=S.customSubs.filter(x=>x.id!==id);
+    S.custom=S.custom.filter(c=>c.subId!==id);
+    rebuildKeepScroll(); return;
+  }
+  const rsec=e.target.closest('[data-rensec]');
+  if(rsec){
+    const cs=S.customSecs.find(x=>x.id===rsec.dataset.rensec); if(!cs)return;
+    const name=prompt('Category name:',cs.name); if(name){cs.name=name;rebuildKeepScroll();}
+    return;
+  }
+  const dsec=e.target.closest('[data-delsec]');
+  if(dsec){
+    const id=dsec.dataset.delsec, cs=S.customSecs.find(x=>x.id===id);
+    const n=(S.custom||[]).filter(c=>c.secId===id).length;
+    if(!confirm('Delete category “'+(cs?cs.name:'')+'”'+(n?' and its '+n+' item(s)':'')+'?'))return;
+    S.customSecs=S.customSecs.filter(x=>x.id!==id);
+    S.customSubs=(S.customSubs||[]).filter(x=>x.secId!==id);
+    S.custom=S.custom.filter(c=>c.secId!==id);
+    delete S.openSecs[id];
+    rebuildKeepScroll(); return;
+  }
+  const acs=e.target.closest('[data-addcsub]');
+  if(acs){
+    S.customSubs=S.customSubs||[];
+    const cs={id:'cs'+Date.now()+Math.floor(Math.random()*999), secId:acs.dataset.addcsub, name:''};
+    S.customSubs.push(cs);
+    rebuildKeepScroll('.sub-h[data-csub="'+cs.id+'"] .csub-name'); return;
+  }
+  const secH=e.target.closest('.sec-h');
+  if(secH&&!e.target.closest('.sec-act')){const sec=secH.closest('.sec');sec.classList.toggle('open');S.openSecs[sec.dataset.sec]=sec.classList.contains('open');scheduleAutosave();return;}
+  const addB=e.target.closest('.add-line');
+  if(addB&&addB.dataset.add){
+    const c=newCustomLine(addB.dataset.add,null);
+    S.custom.push(c);
+    const row=customRow(c);
+    addB.closest('.sec-ctl').parentNode.insertBefore(row,addB.closest('.sec-ctl'));
+    row.querySelector('.c-desc').focus();
+    paintAll(); return;
+  }
+  if(e.target.id==='addSecBtn'){
+    S.customSecs=S.customSecs||[];
+    const cs={id:nextSecId(),name:'New category'};
+    S.customSecs.push(cs);
+    S.openSecs[cs.id]=true;
+    rebuildKeepScroll();
+    const el=document.querySelector('.sec[data-sec="'+cs.id+'"]');
+    if(el)el.scrollIntoView({block:'center'});
+    return;
+  }
+  const row=e.target.closest('.li'); if(!row)return;
+  // custom row events
+  if(row.dataset.cid){
+    const c=S.custom.find(x=>x.id===row.dataset.cid);
+    if(e.target.closest('.sw')){c.on=!c.on;paintCustom(row);paintAll();return;}
+    if(e.target.closest('.del-x')){S.custom=S.custom.filter(x=>x.id!==c.id);rebuildKeepScroll();return;}
+    return;
+  }
+  const code=row.dataset.code, st=S.lines[code];
+  if(e.target.closest('.sw')){
+    st.on=!st.on; if(st.on&&!effQty(st)){st.baseQty=1/ratio(st.drv);}
+    paintRow(row);paintAll();return;
+  }
+  const pk=e.target.closest('.pk button');
+  if(pk){
+    st.bench=pk.classList.contains('pL')?'L':pk.classList.contains('pM')?'M':pk.classList.contains('pH')?'H':'X';
+    if(st.bench==='X'&&st.manual==null){st.manual=bands(ITEMS[code]).mid||0;row.querySelector('.l-man').value=st.manual;}
+    paintRow(row);paintAll();
+  }
+});
+main.addEventListener('change',e=>{
+  const row=e.target.closest('.li'); if(!row)return;
+  if(row.dataset.cid){
+    const c=S.custom.find(x=>x.id===row.dataset.cid); if(!c)return;
+    if(e.target.classList.contains('c-unit')){c.unit=e.target.value;paintCustom(row);paintAll();}
+    return;
+  }
+  if(e.target.classList.contains('l-unit-sel')){
+    const st=S.lines[row.dataset.code];
+    const cur=effQty(st);
+    st.unit=e.target.value;
+    st.drv=drvForUnit(st.unit,st.drv);
+    const r=ratio(st.drv); st.baseQty=r?cur/r:cur;  // keep current qty, change future scaling
+    paintRow(row); paintAll();
+  }
+});
+main.addEventListener('input',e=>{
+  if(e.target.classList.contains('csub-name')){
+    const h=e.target.closest('.sub-h'), cs=(S.customSubs||[]).find(x=>x.id===h.dataset.csub);
+    if(cs){cs.name=e.target.value;scheduleAutosave();}
+    return;
+  }
+  const row=e.target.closest('.li'); if(!row)return;
+  if(row.dataset.cid){
+    const c=S.custom.find(x=>x.id===row.dataset.cid); if(!c)return;
+    if(e.target.classList.contains('c-desc'))c.desc=e.target.value;
+    if(e.target.classList.contains('c-qty'))c.qty=+e.target.value||0;
+    if(e.target.classList.contains('c-unit'))c.unit=e.target.value;
+    if(e.target.classList.contains('c-rate'))c.rate=+e.target.value||0;
+    paintCustom(row);paintAll();return;
+  }
+  const st=S.lines[row.dataset.code];
+  if(e.target.classList.contains('l-qty')){
+    const v=+e.target.value||0, r=ratio(st.drv);
+    st.baseQty=r?v/r:v;                             // re-baseline at current metrics
+  }
+  if(e.target.classList.contains('l-man')) st.manual=+e.target.value||0;
+  paintRow(row);paintAll();
+});
+
+// ---------- toolbar ----------
+document.getElementById('dial').addEventListener('click',e=>{
+  const b=e.target.dataset.b; if(!b)return;
+  const map={LOW:'L',MID:'M',HIGH:'H'};
+  for(const code in S.lines){ if(S.lines[code].bench!=='X') S.lines[code].bench=map[b]; }
+  document.querySelectorAll('#dial button').forEach(x=>x.classList.toggle('on',x.dataset.b===b));
+  repaintQtys(); paintAll();
+  toast('All benchmarked lines set to '+b);
+});
+let FILTER='all';
+document.getElementById('filt').addEventListener('click',e=>{
+  const f=e.target.dataset.f; if(!f)return; FILTER=f;
+  document.querySelectorAll('#filt button').forEach(x=>x.classList.toggle('on',x.dataset.f===f));
+  applyFilter();
+});
+document.getElementById('q').addEventListener('input',applyFilter);
+function applyFilter(){
+  const q=document.getElementById('q').value.trim().toLowerCase();
+  document.querySelectorAll('.sec').forEach(sec=>{
+    let vis=0;
+    sec.querySelectorAll('.li').forEach(row=>{
+      let show, on;
+      if(row.dataset.cid){
+        const c=S.custom.find(x=>x.id===row.dataset.cid)||{};
+        show=!q||((c.desc||'').toLowerCase().includes(q)); on=c.on;
+      }else{
+        const o=ITEMS[row.dataset.code], st=S.lines[row.dataset.code];
+        show=!q||(o.code+' '+o.desc+' '+o.note+' '+o.src).toLowerCase().includes(q); on=st.on;
+      }
+      if(FILTER==='on')show=show&&on;
+      if(FILTER==='off')show=show&&!on;
+      row.style.display=show?'':'none'; if(show)vis++;
+    });
+    sec.querySelectorAll('.sub-h').forEach(h=>{
+      let any=false,rows=0,n=h.nextElementSibling;
+      while(n&&n.classList.contains('li')){rows++;if(n.style.display!=='none')any=true;n=n.nextElementSibling;}
+      if(h.classList.contains('csub')&&rows===0&&!q)any=true; // freshly added empty sub-category stays visible
+      h.style.display=any?'':'none';
+    });
+    if(q&&vis){sec.classList.add('open');}
+    sec.style.display=(q||FILTER!=='all')&&!vis?'none':'';
+  });
+}
+
+// ---------- reset / new ----------
+document.getElementById('resetBtn').addEventListener('click',()=>show('dlgReset'));
+document.getElementById('resetBlank').addEventListener('click',()=>{S=defaultState('blank');init();hide('dlgReset');toast('New blank estimate');});
+document.getElementById('resetTpl').addEventListener('click',()=>{S=defaultState('caldecotte');init();hide('dlgReset');toast('Caldecotte REV15 baseline loaded');});
+
+// ---------- Excel export (.xlsx, dependency-free) ----------
+const XU8=s=>{const o=[];for(const ch of s){let c=ch.codePointAt(0);
+  if(c<128)o.push(c);else if(c<2048)o.push(192|c>>6,128|c&63);
+  else if(c<65536)o.push(224|c>>12,128|c>>6&63,128|c&63);
+  else o.push(240|c>>18,128|c>>12&63,128|c>>6&63,128|c&63);}return new Uint8Array(o);};
+const XCRC=(()=>{const t=new Uint32Array(256);for(let i=0;i<256;i++){let c=i;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[i]=c;}return t;})();
+function xcrc32(u){let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=XCRC[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0;}
+function xzip(files){ // stored (no compression)
+  const W16=v=>[v&255,v>>8&255],W32=v=>[v&255,v>>8&255,v>>16&255,v>>>24&255];
+  const chunks=[],cd=[];let off=0;
+  files.forEach(f=>{
+    const n=XU8(f.name),d=f.data,crc=xcrc32(d);
+    const lh=new Uint8Array([0x50,0x4b,3,4,...W16(20),...W16(0x800),...W16(0),...W16(0),...W16(0x21),...W32(crc),...W32(d.length),...W32(d.length),...W16(n.length),...W16(0)]);
+    chunks.push(lh,n,d); cd.push({n,crc,sz:d.length,off}); off+=lh.length+n.length+d.length;
+  });
+  const cdc=[];let cds=0;
+  cd.forEach(e=>{
+    const h=new Uint8Array([0x50,0x4b,1,2,...W16(20),...W16(20),...W16(0x800),...W16(0),...W16(0),...W16(0x21),...W32(e.crc),...W32(e.sz),...W32(e.sz),...W16(e.n.length),...W16(0),...W16(0),...W16(0),...W16(0),...W32(0),...W32(e.off)]);
+    cdc.push(h,e.n); cds+=h.length+e.n.length;
+  });
+  const eocd=new Uint8Array([0x50,0x4b,5,6,...W16(0),...W16(0),...W16(cd.length),...W16(cd.length),...W32(cds),...W32(off),...W16(0)]);
+  return new Blob([...chunks,...cdc,eocd],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+const XML=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const XCOL=i=>{let s='';i++;while(i){s=String.fromCharCode(64+((i-1)%26+1))+s;i=Math.floor((i-1)/26);}return s;};
+// cell: {v, t:'s'|'n'|'f', s:styleId}
+function xsheetXML(widths,rows,freezeRow,filterRef){
+  let body='';
+  rows.forEach((r,ri)=>{
+    if(!r){return;}
+    let cells='';
+    r.forEach((c,ci)=>{
+      if(c==null)return;
+      const ref=XCOL(ci)+(ri+1), s=c.s?` s="${c.s}"`:'';
+      if(c.t==='n')cells+=`<c r="${ref}"${s}><v>${c.v}</v></c>`;
+      else if(c.t==='f')cells+=`<c r="${ref}"${s}><f>${XML(c.v)}</f></c>`;
+      else cells+=`<c r="${ref}"${s} t="inlineStr"><is><t xml:space="preserve">${XML(c.v)}</t></is></c>`;
+    });
+    body+=`<row r="${ri+1}">${cells}</row>`;
+  });
+  const cols=widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('');
+  const pane=freezeRow?`<pane ySplit="${freezeRow}" topLeftCell="A${freezeRow+1}" activePane="bottomLeft" state="frozen"/>`:'';
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0" showGridLines="false">${pane}</sheetView></sheetViews><sheetFormatPr defaultRowHeight="14.5"/><cols>${cols}</cols><sheetData>${body}</sheetData>${filterRef?`<autoFilter ref="${filterRef}"/>`:''}</worksheet>`;
+}
+const XSTYLES=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<numFmts count="3"><numFmt numFmtId="164" formatCode="&quot;£&quot;#,##0;(&quot;£&quot;#,##0);&quot;–&quot;"/><numFmt numFmtId="165" formatCode="&quot;£&quot;#,##0.00"/><numFmt numFmtId="166" formatCode="0.0%"/></numFmts>
+<fonts count="7"><font><sz val="10"/><name val="Arial"/></font><font><b/><sz val="10"/><name val="Arial"/></font><font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Arial"/></font><font><sz val="8"/><color rgb="FF8A8378"/><name val="Arial"/></font><font><b/><sz val="15"/><name val="Arial"/></font><font><b/><sz val="9"/><color rgb="FFA97C2F"/><name val="Arial"/></font><font><b/><sz val="10"/><color rgb="FF0000FF"/><name val="Arial"/></font></fonts>
+<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1D1C1A"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF7F4EE"/></patternFill></fill></fills>
+<borders count="3"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top/><bottom style="thin"><color rgb="FFE3DCCB"/></bottom><diagonal/></border><border><left/><right/><top style="medium"><color rgb="FF1D1C1A"/></top><bottom/><diagonal/></border></borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="17">
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>
+<xf numFmtId="0" fontId="2" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>
+<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>
+<xf numFmtId="164" fontId="1" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/>
+<xf numFmtId="164" fontId="1" fillId="0" borderId="2" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1"/>
+<xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/>
+<xf numFmtId="166" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>
+<xf numFmtId="0" fontId="4" fillId="0" borderId="0" xfId="0" applyFont="1"/>
+<xf numFmtId="0" fontId="5" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/>
+<xf numFmtId="0" fontId="1" fillId="3" borderId="0" xfId="0" applyFont="1" applyFill="1"/>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"/>
+<xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/>
+<xf numFmtId="164" fontId="2" fillId="2" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1"/>
+<xf numFmtId="165" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/>
+<xf numFmtId="0" fontId="6" fillId="0" borderId="0" xfId="0" applyFont="1"/>
+<xf numFmtId="164" fontId="1" fillId="3" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1"/>
+</cellXfs></styleSheet>`;
+const T=(v,s)=>({v,t:'s',s}), N=(v,s)=>({v,t:'n',s}), FX=(v,s)=>({v,t:'f',s});
+
+function buildXlsxBlob(){
+  const today=new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
+  // ---------- Detail sheet ----------
+  const det=[]; const subtotRow={}; // secId -> subtotal row (1-based)
+  det.push([T('SUPREME ESTIMATOR — DETAILED COST BREAKDOWN',8)]);
+  det.push([T((S.meta.name||'Untitled estimate')+'  ·  prepared '+today,6)]);
+  det.push(null);
+  det.push([T('Code',2),T('Description',2),T('Note',2),T('Incl',2),T('Qty',2),T('Unit',2),T('Pricing',2),T('Rate £',2),T('Total £',2),T('Source',2)]);
+  const xCustom=c=>{
+    const r=det.length+1;
+    det.push([T(cItemCode(c),11),T(c.desc||'Custom item',11),T('',6),T(c.on?'Y':'N',11),
+      N(+c.qty||0,11),T(c.unit||'nr',11),T('MANUAL',11),N(+(+c.rate||0).toFixed(2),14),
+      FX(`IF(D${r}="Y",E${r}*H${r},0)`,12),T('',6)]);
+  };
+  allSections().forEach(s=>{
+    det.push([T(s.id,2),T(s.name.toUpperCase(),2),T('',2),T('',2),T('',2),T('',2),T('',2),T('',2),T('',2),T('',2)]);
+    const first=det.length+1;
+    s.subs.forEach(sub=>{
+      det.push([T('',9),T(sub.code+' · '+sub.name,9),T('',9),T('',9),T('',9),T('',9),T('',9),T('',9),T('',9),T('',9)]);
+      sub.items.forEach(a=>{
+        const o=it(a),st=S.lines[o.code],c=lineCalc(o.code);
+        const r=det.length+1;
+        det.push([T(o.code,11),T(o.desc,11),T(noteFor(o),6),T(st.on?'Y':'N',11),
+          N(+c.qty.toFixed(2),11),T(st.unit||o.unit,11),T({L:'LOW',M:'MID',H:'HIGH',X:'MANUAL'}[st.bench],11),
+          N(+c.rate.toFixed(2),14),FX(`IF(D${r}="Y",E${r}*H${r},0)`,12),T(o.src,6)]);
+      });
+      customLinesFor(s.id,sub.code).forEach(xCustom);
+    });
+    (S.customSubs||[]).filter(cs=>cs.secId===s.id).forEach(cs=>{
+      det.push([T('',9),T(csubCode(cs)+' · '+(cs.name||'Custom sub-category'),9),T('',9),T('',9),T('',9),T('',9),T('',9),T('',9),T('',9),T('',9)]);
+      customLinesFor(s.id,cs.id).forEach(xCustom);
+    });
+    customLinesFor(s.id,null).forEach(xCustom);
+    const last=det.length, r=det.length+1;
+    det.push([T('',1),T('Section '+s.id+' subtotal',1),null,null,null,null,null,null,FX(`SUM(I${first}:I${last})`,5),null]);
+    subtotRow[s.id]=r;
+    det.push(null);
+  });
+  const gRow=det.length+1;
+  det.push([T('',1),T('TOTAL EX VAT',2),T('',2),T('',2),T('',2),T('',2),T('',2),T('',2),FX(allSections().map(s=>'I'+subtotRow[s.id]).join('+'),13),T('',2)]);
+  const detXML=xsheetXML([9,44,38,6,9,8,9,11,13,24],det,4,'A4:J'+(gRow-1));
+
+  // ---------- Summary sheet ----------
+  const sm=[];
+  sm.push([T('SUPREME PROJECTS — CONSTRUCTION COST ESTIMATE',8)]);
+  sm.push([T(S.meta.name||'Untitled estimate',1),null,null,T('Prepared '+today,6)]);
+  sm.push(null);
+  sm.push([T('GIA m²',6),N(+S.meta.gia||0,15),T('Client',6),T(S.meta.client||'—',0)]);
+  sm.push([T('Units',6),N(+S.meta.units||0,15),T('Job ref',6),T(S.meta.ref||'—',0)]);
+  sm.push([T('Programme months',6),N(+S.meta.months||0,15),T('Rate card',6),T(RC.active,0)]);
+  sm.push([T('VAT %',6),N(+S.meta.vat||0,15),T('Status',6),T('Budget estimate',0)]);
+  sm.push(null);
+  sm.push([T('Section',2),T('£/m²',2),T('Share',2),T('Total',2)]);
+  const sFirst=sm.length+1, nSec=allSections().length;
+  allSections().forEach(s=>{
+    const r=sm.length+1;
+    sm.push([T(s.id+' · '+s.name,11),FX(`IF($B$4>0,D${r}/$B$4,0)`,12),FX(`IF($D$${sFirst+13}>0,D${r}/$D$${sFirst+13},0)`,7),FX(`Detail!I${subtotRow[s.id]}`,12)]);
+  });
+  // rows: sFirst..sFirst+10 sections; net; blank; total ex; inc; per unit
+  const rNet=sm.length+1;
+  sm.push([T('Net building works (sections 0–6)',10),FX(`IF($B$4>0,D${rNet}/$B$4,0)`,16),null,FX(`SUM(D${sFirst}:D${sFirst+6})`,16)]);
+  sm.push(null);
+  const rTot=sm.length+1;
+  sm.push([T('TOTAL EX VAT',1),FX(`IF($B$4>0,D${rTot}/$B$4,0)`,4),null,FX(`SUM(D${sFirst}:D${sFirst+nSec-1})`,5)]);
+  const rInc=sm.length+1;
+  sm.push([T('Total inc VAT',1),null,null,FX(`D${rTot}*(1+$B$7/100)`,4)]);
+  sm.push([T('Cost per unit',1),null,null,FX(`IF($B$5>0,D${rTot}/$B$5,0)`,4)]);
+  sm.push(null);
+  const mult=rateMult();
+  sm.push([T('Rates basis: '+RC.active+(Math.abs(mult-1)>0.0001?(' · adjusted ×'+mult.toFixed(4)+' (location '+(+S.meta.loc||1)+' × inflation '+(+S.meta.infl||0)+'%)'):'')+' · Budget estimate, subject to design development · Excl. VAT unless stated',6)]);
+  // fix share formula references: replace placeholder with actual rTot
+  sm.forEach(r=>{ if(!r)return; r.forEach(c=>{ if(c&&c.t==='f'&&typeof c.v==='string') c.v=c.v.split('$D$'+(sFirst+13)).join('$D$'+rTot); });});
+  const smXML=xsheetXML([36,13,10,16],sm,0,null);
+
+  // ---------- Packages sheet ----------
+  const {byPkg,subsOf}=pkgTotals();
+  const pk=[[T('SUBCONTRACTOR PACKAGES',8)],null,
+    [T('Package',2),T('Value £',2),T('Sub-sections',2)]];
+  Object.keys(byPkg).sort((a,b)=>byPkg[b]-byPkg[a]).forEach(p=>{
+    pk.push([T(p,11),N(Math.round(byPkg[p]),12),T((subsOf[p]||[]).filter(x=>!x.endsWith('.x')).join(', '),6)]);
+  });
+  pk.push([T('TOTAL',1),FX(`SUM(B4:B${pk.length})`,5),null]);
+  pk.push(null);
+  pk.push([T('Values are a snapshot at export (included lines only).',6)]);
+  const pkXML=xsheetXML([28,14,60],pk,3,null);
+
+  // ---------- Rate card sheet ----------
+  const rc=[[T('RATE CARD — '+RC.active,8)],
+    [T('Benchmark bands before location/inflation adjustment. Active multiplier ×'+rateMult().toFixed(4)+'.',6)],null,
+    [T('Code',2),T('Description',2),T('Unit',2),T('Low',2),T('Mid',2),T('High',2)]];
+  Object.values(ITEMS).forEach(o=>{
+    const b=bands(o);
+    rc.push([T(o.code,11),T(o.desc,11),T(o.unit,11),
+      b.low!=null?N(b.low,12):T('',11),b.mid!=null?N(b.mid,12):T('',11),b.high!=null?N(b.high,12):T('',11)]);
+  });
+  const rcXML=xsheetXML([9,46,8,11,11,11],rc,4,'A4:F'+rc.length);
+
+  // ---------- package & zip ----------
+  const sheets=[['Summary',smXML],['Detail',detXML],['Packages',pkXML],['Rate Card',rcXML]];
+  const ct=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${sheets.map((s,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`;
+  const rels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`;
+  const wb=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((s,i)=>`<sheet name="${XML(s[0])}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets><calcPr fullCalcOnLoad="1"/></workbook>`;
+  const wbRels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((s,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
+  return xzip([
+    {name:'[Content_Types].xml',data:XU8(ct)},
+    {name:'_rels/.rels',data:XU8(rels)},
+    {name:'xl/workbook.xml',data:XU8(wb)},
+    {name:'xl/_rels/workbook.xml.rels',data:XU8(wbRels)},
+    {name:'xl/styles.xml',data:XU8(XSTYLES)},
+    ...sheets.map((s,i)=>({name:'xl/worksheets/sheet'+(i+1)+'.xml',data:XU8(s[1])}))
+  ]);
+}
+document.getElementById('csvBtn').addEventListener('click',()=>{
+  try{
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(buildXlsxBlob());
+    a.download=(S.meta.name||'estimate').replace(/[^\w-]+/g,'_')+'.xlsx'; a.click();
+    toast('Excel workbook exported');
+  }catch(e){toast('Export failed: '+e.message);}
+});
+
+// ---------- persistence (Claude artifact storage, else localStorage when self-hosted) ----------
+const store=(()=>{ 
+  if(typeof window.storage!=='undefined')return window.storage;
+  try{
+    localStorage.setItem('__t','1');localStorage.removeItem('__t');
+    return{
+      get:async k=>{const v=localStorage.getItem(k);return v==null?null:{key:k,value:v};},
+      set:async(k,v)=>{localStorage.setItem(k,v);return{key:k,value:v};},
+      delete:async k=>{localStorage.removeItem(k);return{key:k,deleted:true};}
+    };
+  }catch(e){return null;}
+})();
+const hasStore=!!store;
+let saveTimer=null;
+function scheduleAutosave(){ if(!hasStore)return; clearTimeout(saveTimer); saveTimer=setTimeout(async()=>{
+  try{await store.set('estimate:autosave',JSON.stringify(S));}catch(e){}
+},700); }
+async function getIndex(){ try{const r=await store.get('estimate:index');return r?JSON.parse(r.value):[];}catch(e){return[];} }
+document.getElementById('saveBtn').addEventListener('click',()=>{
+  if(!hasStore){toast('Saving unavailable here — use Export CSV');return;}
+  document.getElementById('saveName').value=S.meta.name||'';
+  show('dlgSave'); document.getElementById('saveName').focus();
+});
+document.getElementById('saveGo').addEventListener('click',async()=>{
+  const name=document.getElementById('saveName').value.trim(); if(!name)return;
+  try{
+    S.meta.name=name; document.getElementById('pname').value=name;
+    await store.set('estimate:save:'+name.replace(/\s+/g,'_'),JSON.stringify(S));
+    const idx=await getIndex(); if(!idx.includes(name))idx.push(name);
+    await store.set('estimate:index',JSON.stringify(idx));
+    hide('dlgSave'); toast('Saved “'+name+'”');
+  }catch(e){toast('Save failed');}
+});
+document.getElementById('loadBtn').addEventListener('click',async()=>{
+  if(!hasStore){toast('No saved estimates available here');return;}
+  const idx=await getIndex(); const list=document.getElementById('loadList');
+  list.innerHTML=idx.length?idx.map(n=>`<div class="it"><button class="nm" data-load="${n}">${n}</button><button class="del" data-del="${n}">delete</button></div>`).join(''):'<div class="empty">Nothing saved yet</div>';
+  show('dlgLoad');
+});
+document.getElementById('loadList').addEventListener('click',async e=>{
+  const ln=e.target.dataset.load, dn=e.target.dataset.del;
+  if(ln){try{
+    const r=await store.get('estimate:save:'+ln.replace(/\s+/g,'_'));
+    if(r){S=migrate(JSON.parse(r.value)); init(); hide('dlgLoad'); toast('Opened “'+ln+'”');}
+  }catch(err){toast('Could not open');}}
+  if(dn){try{
+    await store.delete('estimate:save:'+dn.replace(/\s+/g,'_'));
+    const idx=(await getIndex()).filter(x=>x!==dn);
+    await store.set('estimate:index',JSON.stringify(idx));
+    e.target.closest('.it').remove(); toast('Deleted');
+  }catch(err){}}
+});
+function migrate(s){
+  const d=defaultState();
+  d.meta=Object.assign(d.meta,s.meta||{});
+  if(!(s.meta&&s.meta.tpl)&&s.meta&&(+s.meta.gia===2910||+s.meta.units===63))d.meta.tpl='caldecotte';
+  if(!d.meta.loc)d.meta.loc=1;
+  if(!d.meta.rateCard)d.meta.rateCard='Caldecotte REV15';
+  d.meta.pkgMap=d.meta.pkgMap||{}; d.meta.pkgLead=d.meta.pkgLead||{};
+  d.customSubs=(s.customSubs||[]).filter(cs=>(cs.name&&cs.name.trim())||(s.custom||[]).some(c=>c.subId===cs.id));
+  d.customSecs=s.customSecs||[];
+  for(const c in d.lines){
+    const old=s.lines&&s.lines[c]; if(!old)continue;
+    const ln=d.lines[c];
+    ln.bench=old.bench||ln.bench; ln.manual=('manual'in old)?old.manual:ln.manual;
+    ln.on=('on'in old)?old.on:ln.on;
+    if('drv'in old)ln.drv=old.drv;
+    if('unit'in old&&old.unit)ln.unit=old.unit;
+    if('baseQty'in old){ln.baseQty=old.baseQty;}
+    else if('qty'in old){
+      // v1 save: qty was the literal quantity at whatever metrics were saved
+      const r=(function(drv,meta){
+        if(drv==='G')return BASE.gia?(+meta.gia||BASE.gia)/BASE.gia:1;
+        if(drv==='U')return BASE.units?(+meta.units||BASE.units)/BASE.units:1;
+        if(drv==='T')return BASE.months?(+meta.months||BASE.months)/BASE.months:1;
+        return 1;
+      })(ln.drv,d.meta);
+      ln.baseQty=r?(+old.qty||0)/r:(+old.qty||0);
+    }
+  }
+  d.custom=Array.isArray(s.custom)?s.custom:[];
+  d.openSecs=s.openSecs||{};
+  return d;
+}
+
+// ---------- margins helper ----------
+function netBuild(){
+  const {sec}=totals();
+  return ['0','1','2','3','4','5','6'].reduce((a,k)=>a+(sec[k]||0),0);
+}
+function paintMargins(net){
+  const o=document.getElementById('ohpVal'), c=document.getElementById('contVal');
+  if(!o)return;
+  const op=+S.meta.ohpPct||0, cp=+S.meta.contPct||0;
+  o.textContent=op>0?fmt(net*op/100):'—';
+  c.textContent=cp>0?fmt(net*cp/100):'—';
+}
+function applyMargin(code,pct){
+  if(!(pct>0)){toast('Enter a % first');return;}
+  const st=S.lines[code]; if(!st){toast('Line '+code+' not found');return;}
+  st.bench='X'; st.manual=Math.round(netBuild()*pct/100);
+  st.on=true; st.drv='F'; st.baseQty=1;
+  const row=document.querySelector('.li[data-code="'+code+'"]');
+  if(row){row.querySelector('.l-man').value=st.manual; paintRow(row);}
+  paintAll(); toast(code+' set to '+fmt(st.manual)+' ('+pct+'% of net)');
+}
+function wireMargins(){
+  const op=document.getElementById('ohpPct'), cp=document.getElementById('contPct');
+  if(!op)return;
+  op.value=S.meta.ohpPct||''; cp.value=S.meta.contPct||'';
+  op.addEventListener('input',()=>{S.meta.ohpPct=+op.value||0;paintMargins(netBuild());scheduleAutosave();});
+  cp.addEventListener('input',()=>{S.meta.contPct=+cp.value||0;paintMargins(netBuild());scheduleAutosave();});
+  document.getElementById('ohpApply').addEventListener('click',()=>applyMargin('8.1.1',+op.value||0));
+  document.getElementById('contApply').addEventListener('click',()=>applyMargin('10.1.1',+cp.value||0));
+}
+
+// ---------- subcontractor packages ----------
+const SUB_PKG={'0.1':'Demolition','0.2':'Surveys & consultants','0.3':'Statutory fees','1.1':'Groundworks','1.2':'Groundworks','1.3':'Groundworks','2.1':'Carpentry & floors','2.2':'Steel & SFS','2.3':'Roofing','2.4':'Stairs & metalwork','2.5':'Façade / EWI','2.6':'Windows & doors','2.7':'Doors & joinery','2.8':'Drylining','2.9':'Scaffolding','3.1':'Drylining','3.2':'Flooring','3.3':'Drylining','3.4':'Snagging','3.5':'Cleaning','4.1':'FF&E / kitchens','5.1':'Plumbing & heating','5.2':'Plumbing & heating','5.3':'Plumbing & heating','5.4':'Plumbing & heating','5.5':'Plumbing & heating','5.6':'Ventilation','5.7':'Plumbing & heating','5.8':'Electrical','5.9':'Lifts','5.10':'Fire protection','5.11':'Security & comms','5.12':'M&E commissioning','5.13':'Cranage','5.14':'Handover & O&M','6.1':'External works','6.2':'External works','6.3':'Landscaping','6.4':'External works','6.5':'External works','6.6':'External works','6.7':'External drainage','6.8':'Utilities','6.9':'Landscaping','7.1':'Preliminaries','7.2':'Preliminaries','8.1':'OH&P','9.1':'Fees & consultants','10.1':'Risk & contingency','10.2':'Risk & contingency','10.3':'Risk & contingency'};
+const pkgOf=sub=>(S.meta.pkgMap&&S.meta.pkgMap[sub])||SUB_PKG[sub]||'General';
+function pkgTotals(){
+  const bySub={};
+  for(const code in S.lines){const c=lineCalc(code); if(c.tot){const sb=ITEMS[code].subId; bySub[sb]=(bySub[sb]||0)+c.tot;}}
+  S.custom.forEach(c=>{ if(c.on){const v=(+c.qty||0)*(+c.rate||0); if(v){const sb=c.secId+'.x'; bySub[sb]=(bySub[sb]||0)+v;}}});
+  const byPkg={}, subsOf={};
+  for(const sb in bySub){const p=sb.endsWith('.x')?'Custom items':pkgOf(sb); byPkg[p]=(byPkg[p]||0)+bySub[sb]; (subsOf[p]=subsOf[p]||[]).push(sb);}
+  return {byPkg,subsOf,bySub};
+}
+function pkgNames(){
+  const set=new Set(Object.values(SUB_PKG));
+  Object.values(S.meta.pkgMap||{}).forEach(p=>set.add(p));
+  return [...set].sort();
+}
+function paintPackages(){
+  const el=document.getElementById('pkgBody'); if(!el)return;
+  const {byPkg,subsOf}=pkgTotals();
+  const names=Object.keys(byPkg).sort((a,b)=>byPkg[b]-byPkg[a]);
+  if(!names.length){el.innerHTML='<div style="color:var(--faint);font-size:.8rem">Nothing included yet.</div>';return;}
+  const pmax=Math.max(...names.map(p=>byPkg[p]),1);
+  const ptot=names.reduce((a,p)=>a+byPkg[p],0);
+  el.innerHTML=
+    names.map(p=>`<div class="sum-row pkg-row">
+      <span class="nm"><b class="pkg-nm">${p}</b><span class="pkg-refs">${(subsOf[p]||[]).filter(s=>!s.endsWith('.x')).join(' · ')}</span></span>
+      <span class="bar-bg"><i style="width:${(byPkg[p]/pmax*100).toFixed(1)}%"></i></span>
+      <span class="pkg-pct">${ptot?(byPkg[p]/ptot*100).toFixed(1)+'%':''}</span>
+      <span class="v">${fmt(byPkg[p])}</span>
+    </div>`).join('')+
+    `<div class="sum-row big"><span class="nm">Total · ${names.length} packages</span><span class="pkg-pct"></span><span class="v">${fmt(ptot)}</span></div>
+    <details style="margin-top:10px;font-size:.78rem"><summary style="cursor:pointer;color:var(--dim)">Reassign sub-sections to packages</summary>
+      <div style="display:grid;grid-template-columns:1fr 220px;gap:4px;margin-top:8px">
+      ${DATA.flatMap(s=>s.subs.map(sb=>`<span style="color:var(--dim)">${sb.code} ${sb.name}</span>
+        <select class="pkg-sel" data-sub="${sb.code}" style="padding:2px 4px;font-size:.74rem">
+          ${pkgNames().map(n=>`<option${n===pkgOf(sb.code)?' selected':''}>${n}</option>`).join('')}
+          <option value="__new">+ New package…</option>
+        </select>`)).join('')}
+      </div></details>`;
+}
+function wirePackages(){
+  const el=document.getElementById('pkgBody'); if(!el)return;
+  el.addEventListener('change',e=>{
+    if(e.target.classList.contains('pkg-sel')){
+      const sub=e.target.dataset.sub; let v=e.target.value;
+      if(v==='__new'){v=prompt('New package name:','')||pkgOf(sub);}
+      S.meta.pkgMap=S.meta.pkgMap||{}; S.meta.pkgMap[sub]=v;
+      paintPackages(); scheduleAutosave();
+    }
+  });
+  document.getElementById('pkgCsv').addEventListener('click',()=>{
+    const esc=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+    const {byPkg,subsOf}=pkgTotals();
+    const rows=[['Package','Value £','Sub-sections']];
+    Object.keys(byPkg).sort((a,b)=>byPkg[b]-byPkg[a]).forEach(p=>{
+      rows.push([p,byPkg[p].toFixed(2),(subsOf[p]||[]).filter(s=>!s.endsWith('.x')).join(' ')]);
+    });
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(esc).join(',')).join('\r\n')],{type:'text/csv'}));
+    a.download=(S.meta.name||'estimate').replace(/[^\w-]+/g,'_')+'_procurement.csv'; a.click();
+    toast('Procurement CSV exported');
+  });
+}
+
+// ---------- scenario compare ----------
+function totalsForState(raw){
+  const st0=migrate(raw), meta=st0.meta;
+  const mult=(1+(+meta.infl||0)/100)*((+meta.loc||1)||1);
+  const act=(meta.rateCard&&(meta.rateCard===RC_DEFAULT||RC.cards[meta.rateCard]))?meta.rateCard:RC_DEFAULT;
+  const ov=RC.cards[act]||{};
+  const rt=drv=>drv==='G'?((+meta.gia>0)?(+meta.gia)/BASE.gia:1):drv==='U'?((+meta.units>0)?(+meta.units)/BASE.units:1):drv==='T'?((+meta.months>0)?(+meta.months)/BASE.months:1):1;
+  let t=0; const sec={}, lines={};
+  for(const code in st0.lines){
+    const o=ITEMS[code], ln=st0.lines[code];
+    const b=ov[code]?{low:+ov[code].l,mid:+ov[code].m,high:+ov[code].h}:{low:o.low,mid:o.mid,high:o.high};
+    let r;
+    if(ln.bench==='X') r=ln.manual!=null?ln.manual:(b.mid||0)*mult;
+    else r=((ln.bench==='L'?b.low:ln.bench==='H'?b.high:b.mid)||0)*mult;
+    const q=ln.on?(+ln.baseQty||0)*rt(ln.drv):0;
+    const v=q*r; t+=v; sec[o.secId]=(sec[o.secId]||0)+v; lines[code]=v;
+  }
+  (st0.custom||[]).forEach(c=>{const v=c.on?(+c.qty||0)*(+c.rate||0):0; t+=v; sec[c.secId]=(sec[c.secId]||0)+v;});
+  return {t,sec,lines,meta};
+}
+document.getElementById('cmpBtn').addEventListener('click',async()=>{
+  if(!hasStore){toast('No saved estimates available here');return;}
+  const idx=await getIndex();
+  const opts=['__current',...idx];
+  const lab=n=>n==='__current'?'★ Current estimate':n;
+  const fill=id=>{document.getElementById(id).innerHTML=opts.map(n=>`<option value="${n.replace(/"/g,'&quot;')}">${lab(n)}</option>`).join('');};
+  fill('cmpA'); fill('cmpB');
+  if(idx.length)document.getElementById('cmpB').value=idx[idx.length-1];
+  document.getElementById('cmpOut').innerHTML='';
+  show('dlgCompare');
+});
+async function cmpState(name){
+  if(name==='__current')return JSON.parse(JSON.stringify(S));
+  const r=await store.get('estimate:save:'+name.replace(/\s+/g,'_'));
+  return r?JSON.parse(r.value):null;
+}
+document.getElementById('cmpGo').addEventListener('click',async()=>{
+  try{
+    const an=document.getElementById('cmpA').value, bn=document.getElementById('cmpB').value;
+    const A=totalsForState(await cmpState(an)), B=totalsForState(await cmpState(bn));
+    const d=v=>(v>0?'+':'')+fmt(v).replace('£','£');
+    const col=v=>v>0?'var(--red)':v<0?'var(--green)':'var(--faint)';
+    const kpi=(x,m)=>{const g=+m.gia||0,u=+m.units||0;return `${g?fmt(x/g)+'/m²':'—'} · ${u?fmt(x/u)+'/unit':'—'}`;};
+    let h=`<div style="display:grid;grid-template-columns:1fr 110px 110px 110px;gap:4px;font-size:.8rem">
+      <b style="color:var(--dim)">Section</b><b style="color:var(--dim);text-align:right">A</b><b style="color:var(--dim);text-align:right">B</b><b style="color:var(--dim);text-align:right">Δ (B−A)</b>`;
+    allSections().forEach(s=>{const a=A.sec[s.id]||0,b=B.sec[s.id]||0,dd=b-a;
+      h+=`<span>${s.id} · ${s.name}</span><span style="text-align:right">${fmt(a)}</span><span style="text-align:right">${fmt(b)}</span><span style="text-align:right;color:${col(dd)}">${d(dd)}</span>`;});
+    const dd=B.t-A.t;
+    h+=`<b>TOTAL ex VAT</b><b style="text-align:right">${fmt(A.t)}</b><b style="text-align:right">${fmt(B.t)}</b><b style="text-align:right;color:${col(dd)}">${d(dd)}</b></div>
+      <div style="font-size:.74rem;color:var(--faint);margin:8px 0">A: ${kpi(A.t,A.meta)} &nbsp;·&nbsp; B: ${kpi(B.t,B.meta)}</div>`;
+    const diffs=Object.keys(A.lines).map(c=>({c,d:(B.lines[c]||0)-(A.lines[c]||0)}))
+      .filter(x=>Math.abs(x.d)>1).sort((x,y)=>Math.abs(y.d)-Math.abs(x.d)).slice(0,15);
+    if(diffs.length){
+      h+=`<div style="font-size:.78rem"><b style="color:var(--dim)">Largest line differences</b>
+        <div style="display:grid;grid-template-columns:56px 1fr 110px;gap:4px;margin-top:4px">`+
+        diffs.map(x=>`<span style="color:var(--faint)">${x.c}</span><span>${ITEMS[x.c].desc}</span><span style="text-align:right;color:${col(x.d)}">${d(x.d)}</span>`).join('')+
+        `</div></div>`;
+    }
+    document.getElementById('cmpOut').innerHTML=h;
+  }catch(err){document.getElementById('cmpOut').innerHTML='<div style="color:var(--red);font-size:.8rem">Could not compare — '+err.message+'</div>';}
+});
+
+// ---------- print / PDF document ----------
+function buildPrintDoc(){
+  const esc=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const {t,sec}=totals();
+  const gia=+S.meta.gia||0, units=+S.meta.units||0, vat=(+S.meta.vat||0)/100;
+  const net=['0','1','2','3','4','5','6'].reduce((a,k)=>a+(sec[k]||0),0);
+  const mult=rateMult();
+  const today=new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
+  const rFmt=r=>Math.abs(r)>=100?fmt(r):'£'+(+(+r).toFixed(2));
+  const meta=(k,v)=>v?`<div><b>${k}</b><span>${esc(v)}</span></div>`:'';
+
+  // summary rows (non-zero sections)
+  let sumRows='';
+  allSections().forEach(s=>{const v=sec[s.id]||0; if(!v)return;
+    sumRows+=`<tr><td>${s.id} · ${esc(s.name)}</td><td class="r">${gia?fmt(v/gia):'—'}</td><td class="r">${t?(v/t*100).toFixed(1)+'%':''}</td><td class="r">${fmt(v)}</td></tr>`;});
+  sumRows+=`<tr class="net"><td>Net building works (sections 0–6)</td><td class="r">${gia?fmt(net/gia):'—'}</td><td class="r">${t?(net/t*100).toFixed(1)+'%':''}</td><td class="r">${fmt(net)}</td></tr>`;
+  sumRows+=`<tr class="tot"><td>Total ex VAT</td><td class="r">${gia?fmt(t/gia):'—'}</td><td class="r"></td><td class="r">${fmt(t)}</td></tr>`;
+  sumRows+=`<tr class="tot"><td>Total inc VAT ${S.meta.vat}%</td><td class="r"></td><td class="r"></td><td class="r">${fmt(t*(1+vat))}</td></tr>`;
+
+  // section detail
+  const cRow=c=>`<tr><td class="code">${cItemCode(c)}</td><td>${esc(c.desc||'Custom item')}</td><td class="r">${dispQty(+c.qty||0)}</td><td>${esc(c.unit||'nr')}</td><td class="r">${rFmt(+c.rate||0)}</td><td class="r">${fmt((+c.qty||0)*(+c.rate||0))}</td></tr>`;
+  const liveC=c=>c.on&&(+c.qty||0)*(+c.rate||0)>0;
+  let det='';
+  allSections().forEach(s=>{
+    const v=sec[s.id]||0;
+    let body='', any=false;
+    s.subs.forEach(sub=>{
+      let rows='';
+      sub.items.forEach(a=>{
+        const o=it(a), st=S.lines[o.code], c=lineCalc(o.code);
+        if(!st.on||!c.tot)return;
+        const note=noteFor(o);
+        rows+=`<tr><td class="code">${o.code}</td><td>${esc(o.desc)}${note?`<span class="note">${esc(note)}</span>`:''}</td><td class="r">${dispQty(c.qty)}</td><td>${st.unit||o.unit}</td><td class="r">${rFmt(c.rate)}</td><td class="r">${fmt(c.tot)}</td></tr>`;
+      });
+      customLinesFor(s.id,sub.code).filter(liveC).forEach(c=>{rows+=cRow(c);});
+      if(rows){any=true;body+=`<tr class="sub"><td colspan="6">${sub.code} · ${esc(sub.name)}</td></tr>`+rows;}
+    });
+    (S.customSubs||[]).filter(cs=>cs.secId===s.id).forEach(cs=>{
+      let rows=''; customLinesFor(s.id,cs.id).filter(liveC).forEach(c=>{rows+=cRow(c);});
+      if(rows){any=true;body+=`<tr class="sub"><td colspan="6">${csubCode(cs)} · ${esc(cs.name||'Custom sub-category')}</td></tr>`+rows;}
+    });
+    {let rows=''; customLinesFor(s.id,null).filter(liveC).forEach(c=>{rows+=cRow(c);});
+     if(rows){any=true;body+=`<tr class="sub"><td colspan="6">Other items</td></tr>`+rows;}}
+    if(!any)return;
+    det+=`<div class="pd-sec">
+      <div class="pd-sec-h"><span class="nm"><i>${s.id}</i>${esc(s.name)}</span><span class="tt">${fmt(v)}</span></div>
+      <table class="pd-tbl"><thead><tr><th style="width:44px">Code</th><th>Description</th><th class="r" style="width:52px">Qty</th><th style="width:46px">Unit</th><th class="r" style="width:62px">Rate</th><th class="r" style="width:76px">Total</th></tr></thead>
+      <tbody>${body}<tr class="stot"><td></td><td>Section ${s.id} subtotal</td><td></td><td></td><td></td><td class="r">${fmt(v)}</td></tr></tbody></table>
+    </div>`;
+  });
+
+  const basis=[
+    `Rates basis: ${esc(RC.active)} benchmark rate card`+(Math.abs(mult-1)>0.0001?`, adjusted by location factor ${(+S.meta.loc||1)} × tender inflation ${(+S.meta.infl||0)}% (×${mult.toFixed(4)}). Manual rates unadjusted.`:'.'),
+    'This is a budget estimate prepared for planning purposes and is subject to design development, site investigation and market testing. It does not constitute a fixed-price offer.',
+    'All sums exclude VAT unless stated. Quantities are approximate and subject to re-measure.',
+    'Estimate validity: 30 days from the date above.'
+  ];
+
+  document.getElementById('printDoc').innerHTML=`
+    <div class="pd-head"><span class="pd-brand">Supreme Projects</span><span class="pd-doc">Construction cost estimate</span></div>
+    <div class="pd-title">${esc(S.meta.name||'Untitled estimate')}</div>
+    <div class="pd-sub">Prepared ${today}</div>
+    <div class="pd-meta">
+      ${meta('Client',S.meta.client)}${meta('Job ref',S.meta.ref)}
+      ${meta('GIA',gia?gia.toLocaleString('en-GB')+' m²':'')}${meta('Units',units||'')}
+      ${meta('Programme',S.meta.months?S.meta.months+' months':'')}${meta('VAT',S.meta.vat+'%')}
+      ${meta('Rate card',RC.active)}${meta('Status','Budget estimate')}
+    </div>
+    <div class="pd-total">
+      <div><div class="k">Total inc VAT ${S.meta.vat}%</div><div class="v">${fmt(t*(1+vat))}</div></div>
+      <div><div class="k">Cost per m²</div><div class="v">${gia?fmt(t/gia):'—'}</div></div>
+      <div><div class="k">Cost per unit</div><div class="v">${units?fmt(t/units):'—'}</div></div>
+      <div style="text-align:right"><div class="k">Total ex VAT</div><div class="v main-v">${fmt(t)}</div></div>
+    </div>
+    <h2 class="pd-h2">Cost summary</h2>
+    <table class="pd-sumtbl"><thead><tr><th>Section</th><th class="r" style="width:80px">£/m²</th><th class="r" style="width:60px">Share</th><th class="r" style="width:100px">Total</th></tr></thead><tbody>${sumRows}</tbody></table>
+    <h2 class="pd-h2" style="margin-top:22px">Detailed breakdown — included items</h2>
+    ${det||'<p style="color:#999">No items included.</p>'}
+    <div class="pd-notes"><h3>Basis &amp; assumptions</h3>${basis.map(b=>`<p>${b}</p>`).join('')}</div>
+    <div class="pd-foot">
+      <span>Supreme Projects Ltd · Company No. 16971763 · 20 Moira Close, Luton</span>
+      <span>info@supremeprojects.co.uk · 07908 028551</span>
+    </div>`;
+}
+document.getElementById('printBtn').addEventListener('click',()=>{
+  buildPrintDoc();
+  window.print();
+});
+
+// ---------- JSON backup / restore ----------
+document.getElementById('jsonOutBtn').addEventListener('click',()=>{
+  const a=document.createElement('a');
+  const payload=Object.assign({},S,{_rateCards:RC.cards,_rateActive:RC.active});
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(payload,null,1)],{type:'application/json'}));
+  a.download=(S.meta.name||'estimate').replace(/[^\w-]+/g,'_')+'.json'; a.click();
+  toast('Backup downloaded');
+});
+document.getElementById('jsonInBtn').addEventListener('click',()=>document.getElementById('jsonFile').click());
+document.getElementById('jsonFile').addEventListener('change',e=>{
+  const f=e.target.files[0]; if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{try{
+    const p=JSON.parse(r.result);
+    if(p._rateCards){Object.assign(RC.cards,p._rateCards);persistRC();}
+    if(p._rateActive&&(p._rateActive===RC_DEFAULT||RC.cards[p._rateActive]))RC.active=p._rateActive;
+    S=migrate(p);init();toast('Restored from backup');
+  }catch(err){toast('Invalid backup file');}};
+  r.readAsText(f); e.target.value='';
+});
+
+// dialogs / toast
+function show(id){document.getElementById(id).classList.add('show');}
+function hide(id){document.getElementById(id).classList.remove('show');}
+document.querySelectorAll('.dlg').forEach(d=>d.addEventListener('click',e=>{
+  if(e.target===d||e.target.hasAttribute('data-close'))d.classList.remove('show');
+}));
+let toastT;
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2200);}
+
+// ---------- init ----------
+function init(){
+  document.getElementById('pname').value=S.meta.name||'';
+  if(S.meta.rateCard&&(S.meta.rateCard===RC_DEFAULT||RC.cards[S.meta.rateCard]))RC.active=S.meta.rateCard; else RC.active=RC_DEFAULT;
+  document.getElementById('unitLegend').innerHTML='Benchmark rate card: '+RC.active+' · GBP, ex VAT unless shown<br>Units: '+UNITS.map(u=>`<b style="color:var(--text)">${u}</b> ${UNIT_LEGEND[u]}`).join(' · ');
+  buildSettings(); rcRefreshSel(); build(); paintAll(); applyFilter();
+}
+function applyTheme(t){
+  if(t==='light')document.documentElement.dataset.theme='light';
+  else delete document.documentElement.dataset.theme;
+  const b=document.getElementById('themeBtn'); if(b)b.textContent=t==='light'?'☾':'☀';
+}
+document.getElementById('themeBtn').addEventListener('click',async()=>{
+  const next=document.documentElement.dataset.theme==='light'?'dark':'light';
+  applyTheme(next);
+  if(hasStore){try{await store.set('estimate:theme',next);}catch(e){}}
+});
+(async()=>{
+  if(hasStore){
+    try{const th=await store.get('estimate:theme'); if(th&&th.value)applyTheme(th.value);}catch(e){}
+    try{const rc=await store.get('estimate:ratecards'); if(rc)RC.cards=JSON.parse(rc.value)||{};}catch(e){}
+    try{const r=await store.get('estimate:autosave'); if(r){S=migrate(JSON.parse(r.value));}}catch(e){}
+  }
+  init();
+})();
+</script>
+</body>
+</html>
